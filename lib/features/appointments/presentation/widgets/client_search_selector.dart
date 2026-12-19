@@ -8,6 +8,7 @@ import 'package:login_signup/features/clients/domain/entities/client_entity.dart
 import 'package:login_signup/shared/widgets/app_avatar.dart';
 import 'package:login_signup/shared/widgets/app_dialog_title.dart';
 import 'package:login_signup/shared/widgets/app_search_field.dart';
+import 'package:login_signup/shared/widgets/app_snackbar.dart';
 
 /// Busca y elige el cliente de una cita (paginado en el servidor). Crea su
 /// `ClientPickerController` al abrirse y lo borra al cerrarse. Devuelve el
@@ -48,6 +49,28 @@ class _ClientSearchSelectorState extends State<ClientSearchSelector> {
     if (created == true) await _controller.search();
   }
 
+  /// Crea el cliente del contacto elegido y cierra con él.
+  Future<void> _chooseContact(ClientEntity contact) async {
+    final client = await _controller.addContact(contact,
+        onFailure: (failure) => AppSnackbar.error(failure.message));
+    if (client != null && mounted) Navigator.of(context).pop(client);
+  }
+
+  /// Web: abre el selector de contactos del sistema.
+  Future<void> _pickContact() async {
+    final picked = await _controller.contacts.pick();
+    if (picked.isEmpty) return;
+    await _chooseContact(picked.first);
+  }
+
+  Future<void> _allowContacts() async {
+    if (!await _controller.contacts.requestAndLoad()) {
+      AppSnackbar.warning(
+          'Permite el acceso a tus contactos en los ajustes del teléfono.',
+          title: 'Sin permiso');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Dialog(
@@ -79,21 +102,50 @@ class _ClientSearchSelectorState extends State<ClientSearchSelector> {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: Obx(() => ListStateView<ClientEntity>(
-                      isLoading: _controller.isLoading.value,
-                      error: _controller.error.value?.message,
-                      items: _controller.clients.toList(),
-                      onRetry: _controller.search,
-                      emptyIcon: Icons.person_off_rounded,
-                      emptyMessage: _controller.query.value.trim().isEmpty
-                          ? 'No hay clientes registrados'
-                          : 'Ningún cliente coincide',
-                      builder: (context, clients) => _ClientList(
-                        clients: clients,
-                        controller: _controller,
-                      ),
-                    )),
+                child: Obx(() {
+                  final contacts = _controller.contactMatches;
+                  final clients = _controller.clients.toList();
+                  final searching = _controller.query.value.trim().isNotEmpty;
+                  final offerPermission =
+                      _controller.contacts.needsPermission.value;
+                  final adding = _controller.isAddingContact.value;
+                  final rows = <Object>[
+                    ...clients,
+                    if (contacts.isNotEmpty) ...[
+                      const _ContactsHeader(),
+                      for (final contact in contacts) _ContactRow(contact),
+                    ],
+                    if (offerPermission) const _AllowContactsRow(),
+                  ];
+                  return ListStateView<Object>(
+                    isLoading: _controller.isLoading.value,
+                    error: _controller.error.value?.message,
+                    items: rows,
+                    onRetry: _controller.search,
+                    emptyIcon: Icons.person_off_rounded,
+                    emptyMessage: searching
+                        ? 'Ningún cliente coincide'
+                        : 'No hay clientes registrados',
+                    builder: (context, rows) => _ClientList(
+                      rows: rows,
+                      clientCount: clients.length,
+                      controller: _controller,
+                      busy: adding,
+                      onContact: _chooseContact,
+                      onAllowContacts: _allowContacts,
+                    ),
+                  );
+                }),
               ),
+              if (_controller.contacts.canPick)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _pickContact,
+                    icon: const Icon(Icons.contacts_rounded),
+                    label: const Text('Elegir de mis contactos'),
+                  ),
+                ),
               Row(
                 children: [
                   TextButton.icon(
@@ -116,20 +168,51 @@ class _ClientSearchSelectorState extends State<ClientSearchSelector> {
   }
 }
 
-class _ClientList extends StatelessWidget {
-  final List<ClientEntity> clients;
-  final ClientPickerController controller;
+/// Fila de un contacto del teléfono que aún no es cliente.
+class _ContactRow {
+  final ClientEntity contact;
+  const _ContactRow(this.contact);
+}
 
-  const _ClientList({required this.clients, required this.controller});
+class _ContactsHeader {
+  const _ContactsHeader();
+}
+
+class _AllowContactsRow {
+  const _AllowContactsRow();
+}
+
+class _ClientList extends StatelessWidget {
+  final List<Object> rows;
+  final int clientCount;
+  final ClientPickerController controller;
+  final bool busy;
+  final ValueChanged<ClientEntity> onContact;
+  final VoidCallback onAllowContacts;
+
+  const _ClientList({
+    required this.rows,
+    required this.clientCount,
+    required this.controller,
+    required this.busy,
+    required this.onContact,
+    required this.onAllowContacts,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final hasMore = controller.hasMore.value;
+    final shape = RoundedRectangleBorder(
+      borderRadius: AppRadii.fieldRadius,
+      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+    );
     return ListView.builder(
-      itemCount: clients.length + (hasMore ? 1 : 0),
+      itemCount: rows.length + (hasMore ? 1 : 0),
       itemBuilder: (context, index) {
-        if (index == clients.length) {
+        // El indicador de "más clientes" va justo después de los clientes.
+        if (hasMore && index == clientCount) {
           WidgetsBinding.instance
               .addPostFrameCallback((_) => controller.loadMore());
           return const Padding(
@@ -137,15 +220,52 @@ class _ClientList extends StatelessWidget {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        final client = clients[index];
+        final row = rows[hasMore && index > clientCount ? index - 1 : index];
+        if (row is _ContactsHeader) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+            child: Text('En tus contactos',
+                style: theme.textTheme.labelLarge
+                    ?.copyWith(color: scheme.onSurfaceVariant)),
+          );
+        }
+        if (row is _AllowContactsRow) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: ListTile(
+              shape: shape,
+              leading: Icon(Icons.contacts_rounded, color: scheme.primary),
+              title: const Text('Buscar también en mis contactos',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Sin importarlos: eliges y se agrega.'),
+              onTap: onAllowContacts,
+            ),
+          );
+        }
+        if (row is _ContactRow) {
+          final contact = row.contact;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: ListTile(
+              shape: shape,
+              leading: AppAvatar(name: contact.fullName, radius: 20),
+              title: Text(
+                  contact.fullName.isEmpty ? contact.phone : contact.fullName,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(contact.phone,
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
+              trailing: Icon(Icons.person_add_alt_1_rounded,
+                  color: scheme.primary, semanticLabel: 'Agregar como cliente'),
+              enabled: !busy,
+              onTap: () => onContact(contact),
+            ),
+          );
+        }
+        final client = row as ClientEntity;
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: AppRadii.fieldRadius,
-              side: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.5)),
-            ),
+            shape: shape,
             tileColor: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
             leading: AppAvatar(
                 name: client.fullName, imageUrl: client.image, radius: 20),

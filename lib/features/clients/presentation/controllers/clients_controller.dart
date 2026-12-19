@@ -5,11 +5,14 @@ import 'package:login_signup/features/clients/domain/entities/client_entity.dart
 import 'package:login_signup/features/clients/domain/entities/client_import_result.dart';
 import 'package:login_signup/features/clients/domain/entities/clients_query.dart';
 import 'package:login_signup/features/clients/domain/entities/paginated_list.dart';
+import 'package:login_signup/features/clients/domain/failures/client_failures.dart';
+import 'package:login_signup/features/clients/domain/usecases/create_client_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/get_clients_page_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/import_clients_usecase.dart';
 import 'package:login_signup/shared/controllers/sync_controller.dart';
 import 'package:login_signup/shared/widgets/app_snackbar.dart';
 import 'client_access.dart';
+import 'device_contacts_search.dart';
 
 /// Lee los contactos del dispositivo como clientes sin `id`. `null` si el
 /// usuario no dio permiso.
@@ -39,14 +42,94 @@ class ClientsController extends GetxController {
   final GetClientsPageUseCase _getPage;
   final ImportClientsUseCase _importClients;
   final DeviceContactsReader _readContacts;
+  final CreateClientUseCase? _createClient;
+
+  /// Búsqueda en vivo en los contactos del teléfono (sin importarlos).
+  final DeviceContactsSearch contacts;
 
   ClientsController({
     required GetClientsPageUseCase getClientsPageUseCase,
     required ImportClientsUseCase importClientsUseCase,
     required DeviceContactsReader readDeviceContacts,
+    CreateClientUseCase? createClientUseCase,
+    DeviceContactsSearch? contacts,
   })  : _getPage = getClientsPageUseCase,
         _importClients = importClientsUseCase,
-        _readContacts = readDeviceContacts;
+        _readContacts = readDeviceContacts,
+        _createClient = createClientUseCase,
+        contacts = createClientUseCase == null
+            ? DeviceContactsSearch.none()
+            : (contacts ?? DeviceContactsSearch.none());
+
+  /// Se está creando el cliente de un contacto.
+  final isAddingContact = false.obs;
+
+  /// Contactos del teléfono que coinciden con la búsqueda y no son clientes.
+  /// Solo sin filtros de estado u origen: esos filtros hablan de clientes.
+  List<ClientEntity> get contactMatches =>
+      statusFilter.value != ClientStatusFilter.all ||
+              sourceFilter.value != ClientSourceFilter.all ||
+              withoutConsent.value
+          ? const []
+          : contacts.matches(searchQuery.value, clients);
+
+  /// Crea el cliente de un contacto del teléfono y recarga la lista.
+  Future<void> addContact(ClientEntity contact) async {
+    final create = _createClient;
+    if (create == null || isAddingContact.value) return;
+    isAddingContact.value = true;
+    try {
+      final result = await create(contact);
+      await result.fold(
+        (failure) async {
+          if (failure is DuplicateClientFailure) {
+            AppSnackbar.info('Ese teléfono ya es de uno de tus clientes.');
+            await loadClients();
+          } else {
+            await ClientAccess.show(failure);
+          }
+        },
+        (client) async {
+          AppSnackbar.success('${client.fullName} ya es tu cliente');
+          await loadClients();
+        },
+      );
+    } finally {
+      isAddingContact.value = false;
+    }
+  }
+
+  /// Pide el permiso de contactos para buscarlos al escribir.
+  Future<void> allowContacts() async {
+    if (!await contacts.requestAndLoad()) {
+      AppSnackbar.warning(
+          'Permite el acceso a tus contactos en los ajustes del teléfono.',
+          title: 'Sin permiso');
+    }
+  }
+
+  /// Web: el usuario elige contactos en el selector del sistema y se agregan.
+  Future<ClientImportResult?> pickAndImportContacts() async {
+    if (isImporting.value) return null;
+    final picked = await contacts.pick(multiple: true);
+    if (picked.isEmpty) return null;
+    isImporting.value = true;
+    try {
+      final result = await _importClients(picked);
+      return await result.fold(
+        (failure) async {
+          await ClientAccess.show(failure);
+          return null;
+        },
+        (summary) async {
+          if (summary.imported > 0) await loadClients();
+          return summary;
+        },
+      );
+    } finally {
+      isImporting.value = false;
+    }
+  }
 
   final clients = <ClientEntity>[].obs;
   final isLoading = false.obs;
@@ -88,6 +171,7 @@ class ClientsController extends GetxController {
       _syncWorker = Get.find<SyncController>().onDataChanged(refreshLoaded);
     }
     loadClients();
+    contacts.loadIfAllowed();
   }
 
   Worker? _syncWorker;

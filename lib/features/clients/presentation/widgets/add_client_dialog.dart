@@ -5,8 +5,8 @@ import 'package:login_signup/shared/widgets/app_sheet.dart';
 import '../controllers/clients_controller.dart';
 import 'client_import_summary.dart';
 
-/// Opciones para agregar clientes (hoja de la guía): crear uno o importar los
-/// contactos del teléfono.
+/// Opciones para agregar clientes (hoja de la guía): crear uno o traerlos de
+/// los contactos del teléfono (según lo que permita el dispositivo).
 abstract final class AddClientDialog {
   static Future<void> show(BuildContext context) => AppSheet.show<void>(
         context,
@@ -28,21 +28,41 @@ abstract final class AddClientDialog {
                     controller.openNewClient();
                   },
                 ),
-                const SizedBox(height: 8),
-                _AddOption(
-                  icon: Icons.contacts_rounded,
-                  title: 'Importar contactos',
-                  subtitle: 'Desde los contactos del teléfono',
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    importContacts(controller);
-                  },
-                ),
+                if (controller.contacts.canList) ...[
+                  const SizedBox(height: 8),
+                  _AddOption(
+                    icon: Icons.contacts_rounded,
+                    title: 'Importar todos mis contactos',
+                    subtitle: 'Opcional: al buscar ya aparecen tus contactos',
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      importContacts(controller);
+                    },
+                  ),
+                ],
+                if (controller.contacts.canPick) ...[
+                  const SizedBox(height: 8),
+                  _AddOption(
+                    icon: Icons.contacts_rounded,
+                    title: 'Elegir de mis contactos',
+                    subtitle: 'Marca uno o varios y se agregan',
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      pickContacts(controller);
+                    },
+                  ),
+                ],
               ],
             ),
           );
         },
       );
+
+  /// Web: selector de contactos del sistema; muestra el resumen.
+  static Future<void> pickContacts(ClientsController controller) async {
+    final result = await controller.pickAndImportContacts();
+    if (result != null) await showClientImportSummary(result);
+  }
 
   /// Importa y muestra el resumen.
   static Future<void> importContacts(ClientsController controller) async {

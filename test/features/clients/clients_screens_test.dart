@@ -26,6 +26,8 @@ import 'package:login_signup/features/clients/domain/usecases/get_clients_page_u
 import 'package:login_signup/features/clients/domain/usecases/import_clients_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/update_client_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/upload_client_image_usecase.dart';
+import 'package:login_signup/features/clients/presentation/controllers/device_contacts.dart';
+import 'package:login_signup/features/clients/presentation/controllers/device_contacts_search.dart';
 import 'package:login_signup/features/clients/presentation/controllers/clients_controller.dart';
 import 'package:login_signup/features/clients/presentation/controllers/edit_client_controller.dart';
 import 'package:login_signup/features/clients/presentation/controllers/new_client_controller.dart';
@@ -181,6 +183,13 @@ void main() {
         getClientsPageUseCase: GetClientsPageUseCase(repo),
         importClientsUseCase: ImportClientsUseCase(repo),
         readDeviceContacts: contacts ?? () async => const [],
+        createClientUseCase: CreateClientUseCase(repo),
+        contacts: DeviceContactsSearch(
+          mode: DeviceContactsMode.list,
+          hasPermission: () async => false,
+          read: () async => null,
+          pick: ({bool multiple = false}) async => null,
+        ),
       ));
 
   final opened = <Uri>[];
@@ -255,7 +264,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Agregar cliente'));
       await tester.pumpAndSettle();
-      await tapText(tester, 'Importar contactos');
+      await tapText(tester, 'Importar todos mis contactos');
 
       // El teléfono corto se rechaza en la app; los otros dos van al backend.
       expect(repo.importedBatches.single, hasLength(2));

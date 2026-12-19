@@ -26,8 +26,15 @@ class LocalDatabaseHolder {
   })  : _currentUserId = currentUserId,
         _open = open ?? _defaultOpener;
 
-  static QueryExecutor _defaultOpener(String userId) =>
-      driftDatabase(name: 'agendity_$userId');
+  /// En la web (PWA) la base vive en el navegador: `sqlite3.wasm` y
+  /// `drift_worker.js` están junto a `index.html` (`tool/web_assets.sh`).
+  static QueryExecutor _defaultOpener(String userId) => driftDatabase(
+        name: 'agendity_$userId',
+        web: DriftWebOptions(
+          sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+          driftWorker: Uri.parse('drift_worker.js'),
+        ),
+      );
 
   /// Usuario de la sesión (`null` sin sesión).
   Future<String?> currentUserId() => _currentUserId();

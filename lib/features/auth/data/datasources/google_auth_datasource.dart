@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 /// Solo el SDK de Google: obtiene el ID token que valida el backend
@@ -13,14 +14,26 @@ abstract class GoogleAuthDataSource {
 }
 
 class GoogleAuthDataSourceImpl implements GoogleAuthDataSource {
-  final GoogleSignIn _googleSignIn;
+  final GoogleSignIn? _injected;
+
+  /// Se crea al primer uso: en la web el constructor de `GoogleSignIn` ya
+  /// inicializa el plugin (y falla sin `clientId`).
+  late final GoogleSignIn _googleSignIn =
+      _injected ?? GoogleSignIn(scopes: ['email', 'profile']);
 
   GoogleAuthDataSourceImpl({GoogleSignIn? googleSignIn})
-      : _googleSignIn =
-            googleSignIn ?? GoogleSignIn(scopes: ['email', 'profile']);
+      : _injected = googleSignIn;
+
+  /// En la web (PWA) no hay cliente OAuth web configurado: el plugin sin
+  /// `clientId` falla en cualquier llamada, así que no se le llama (el botón
+  /// de Google tampoco se muestra).
+  static const _unsupported = kIsWeb;
 
   @override
   Future<String?> obtainIdToken() async {
+    if (_unsupported) {
+      throw StateError('Google Sign-In no está disponible en la web');
+    }
     // Sin una sesión anterior de Google: siempre se muestra el selector.
     await _googleSignIn.signOut();
     final account = await _googleSignIn.signIn();
@@ -33,5 +46,8 @@ class GoogleAuthDataSourceImpl implements GoogleAuthDataSource {
   }
 
   @override
-  Future<void> signOut() => _googleSignIn.signOut();
+  Future<void> signOut() async {
+    if (_unsupported) return;
+    await _googleSignIn.signOut();
+  }
 }

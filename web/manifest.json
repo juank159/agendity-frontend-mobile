@@ -1,11 +1,13 @@
 {
-    "name": "login_signup",
-    "short_name": "login_signup",
+    "name": "Agendity",
+    "short_name": "Agendity",
+    "description": "Agenda de citas, clientes y pagos para tu negocio.",
+    "lang": "es",
     "start_url": ".",
+    "scope": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#7C5CFC",
+    "theme_color": "#7C5CFC",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

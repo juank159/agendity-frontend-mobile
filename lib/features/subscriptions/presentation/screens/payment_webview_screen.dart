@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:login_signup/core/config/theme_config.dart';
 import 'package:login_signup/core/routes/routes.dart';
+import 'package:login_signup/core/widgets/empty_state.dart';
 import 'package:login_signup/core/widgets/error_state.dart';
 import 'package:login_signup/core/widgets/loading_state.dart';
+import 'package:login_signup/shared/utils/external_link.dart';
 import 'package:login_signup/shared/widgets/app_dialogs.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../controllers/subscription_controller.dart';
@@ -16,6 +19,9 @@ import '../widgets/payment_verification_view.dart';
 /// `myapp://payment-demo…` (solo con `NODE_ENV=development` en el backend)
 /// no abre la webview: pregunta si simular el pago y lo verifica igual,
 /// contra el backend.
+///
+/// En la web (PWA) no hay webview: el checkout se abre en otra pestaña y, al
+/// volver, "Ya pagué" verifica el pago en el backend igual que el callback.
 class PaymentWebViewScreen extends StatefulWidget {
   const PaymentWebViewScreen({super.key});
 
@@ -50,6 +56,11 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
       return;
     }
 
+    if (kIsWeb) {
+      _openCheckoutTab();
+      return;
+    }
+
     _webViewController = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
@@ -78,6 +89,8 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
       )
       ..loadRequest(Uri.parse(_url));
   }
+
+  void _openCheckoutTab() => openExternalLink(Uri.parse(_url));
 
   void _onCallbackDetected() {
     if (_callbackHandled) return;
@@ -162,6 +175,30 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
                   onRetry: _reloadCheckout,
                 );
               }
+              if (kIsWeb) {
+                return Column(
+                  children: [
+                    const _SecureStrip(),
+                    Expanded(
+                      child: EmptyState(
+                        icon: Icons.open_in_new_rounded,
+                        message: 'El pago se abrió en otra pestaña',
+                        subMessage: 'Cuando termines de pagar en Wompi, '
+                            'vuelve aquí y toca "Ya pagué".',
+                        actionLabel: 'Ya pagué',
+                        actionIcon: Icons.verified_rounded,
+                        onAction: _verify,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _openCheckoutTab,
+                      icon: const Icon(Icons.open_in_new_rounded),
+                      label: const Text('Abrir de nuevo la página de pago'),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                );
+              }
               return Column(
                 children: [
                   const _SecureStrip(),
@@ -206,7 +243,9 @@ class _SecureStrip extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Pago seguro con Wompi. Al terminar volverás a la app.',
+              kIsWeb
+                  ? 'Pago seguro con Wompi, en otra pestaña.'
+                  : 'Pago seguro con Wompi. Al terminar volverás a la app.',
               style: theme.textTheme.bodySmall?.copyWith(
                   color: tone.onContainer, fontWeight: FontWeight.w600),
             ),

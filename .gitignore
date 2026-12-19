@@ -47,3 +47,7 @@ app.*.map.json
 
 # Baudity Ops: llave privada (se pasa con --dart-define-from-file=ops.json)
 ops.json
+
+# PWA: los genera tool/web_assets.sh (base local drift en la web)
+/web/drift_worker.js
+/web/sqlite3.wasm

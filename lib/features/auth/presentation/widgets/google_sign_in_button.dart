@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -12,6 +13,9 @@ class GoogleSignInButton extends GetView<GoogleAuthController> {
 
   @override
   Widget build(BuildContext context) {
+    // En la web (PWA) aún no hay cliente OAuth web de Google: solo correo y
+    // contraseña.
+    if (kIsWeb) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

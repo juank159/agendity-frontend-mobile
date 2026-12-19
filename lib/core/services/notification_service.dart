@@ -1,4 +1,5 @@
 // lib/core/services/notification_service.dart
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:login_signup/core/utils/app_logger.dart';
 import 'package:login_signup/core/utils/business_time_zone.dart';
@@ -15,7 +16,12 @@ class NotificationService {
     _initializeNotifications();
   }
 
+  /// En la web (PWA) `flutter_local_notifications` no tiene implementación:
+  /// los avisos locales no existen y cada método termina sin hacer nada.
+  static const _unsupported = kIsWeb;
+
   Future<void> _initializeNotifications() async {
+    if (_unsupported) return;
     // Una sola base de datos de zonas para toda la app (D-15).
     BusinessTimeZone.ensureInitialized();
 
@@ -60,6 +66,7 @@ class NotificationService {
     required DateTime scheduledTime,
     String? payload,
   }) async {
+    if (_unsupported) return;
     // [scheduledTime] es un instante UTC o una hora de pared del negocio
     // (D-15): se programa en su instante real, no en la hora del dispositivo.
     final instant = BusinessTimeZone.toInstant(scheduledTime);
@@ -143,6 +150,7 @@ class NotificationService {
     required String body,
     String? payload,
   }) async {
+    if (_unsupported) return;
     const androidPlatformChannelSpecifics = AndroidNotificationDetails(
       'appointment_reminders',
       'Recordatorios de Citas',
@@ -169,6 +177,7 @@ class NotificationService {
 
   // ✅ NUEVO MÉTODO: Cancelar una notificación programada
   Future<void> cancelNotification(int id) async {
+    if (_unsupported) return;
     try {
       await flutterLocalNotificationsPlugin.cancel(id);
     } catch (e) {
@@ -178,6 +187,7 @@ class NotificationService {
 
   // ✅ NUEVO MÉTODO: Cancelar todas las notificaciones
   Future<void> cancelAllNotifications() async {
+    if (_unsupported) return;
     try {
       await flutterLocalNotificationsPlugin.cancelAll();
     } catch (e) {

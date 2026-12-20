@@ -3,7 +3,7 @@
 #   web/drift_worker.js  compilado de tool/drift_worker.dart
 #   web/sqlite3.wasm     del release de sqlite3.dart, en la MISMA versión que
 #                        fija pubspec.lock (otra versión no es compatible)
-# Lo ejecuta el despliegue (.github/workflows/deploy-web.yml) y hay que
+# Lo ejecuta el despliegue (Dockerfile, en Dokploy) y hay que
 # ejecutarlo una vez antes de `flutter run -d chrome` o `flutter build web`.
 set -euo pipefail
 cd "$(dirname "$0")/.."

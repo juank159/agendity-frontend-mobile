@@ -57,7 +57,9 @@ void main() {
     // SyncAttention, RescheduleList, PaymentsReview y Notifications (10.03),
     // menos WhatsappController (CallMeBot retirado, 11.04 FD), más
     // RemindersController y ReminderHistoryController (11.04 FP), más
-    // AgendaSummaryController (12.04: cabecera de la agenda).
-    expect(SessionScope.featureControllers, hasLength(29));
+    // AgendaSummaryController (12.04: cabecera de la agenda), más
+    // BrebPaymentController y BrebSettingsController (D.11c: cobro y llaves
+    // Bre-B).
+    expect(SessionScope.featureControllers, hasLength(31));
   });
 }

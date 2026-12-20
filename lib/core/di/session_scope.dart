@@ -7,6 +7,8 @@ import 'package:login_signup/features/appointments/presentation/controllers/resc
 import 'package:login_signup/features/appointments/presentation/controllers/sync_attention_controller.dart';
 import 'package:login_signup/features/auth/presentation/controllers/email_verification_controller.dart';
 import 'package:login_signup/features/auth/presentation/controllers/email_verification_notice_controller.dart';
+import 'package:login_signup/features/breb/presentation/controllers/breb_payment_controller.dart';
+import 'package:login_signup/features/breb/presentation/controllers/breb_settings_controller.dart';
 import 'package:login_signup/features/clients/presentation/controllers/clients_controller.dart';
 import 'package:login_signup/features/clients/presentation/controllers/edit_client_controller.dart';
 import 'package:login_signup/features/clients/presentation/controllers/new_client_controller.dart';
@@ -73,6 +75,8 @@ abstract final class SessionScope {
     deleteSessionController<RemindersController>,
     deleteSessionController<ReminderHistoryController>,
     deleteSessionController<BusinessSettingsController>,
+    deleteSessionController<BrebPaymentController>,
+    deleteSessionController<BrebSettingsController>,
   ];
 
   /// Borra los controllers de feature. Todos viven con su ruta (desde la

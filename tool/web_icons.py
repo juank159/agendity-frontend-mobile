@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Genera los íconos de la PWA (web/icons, web/favicon.png) con la marca del
-splash: la "A" de `AuthLogo` sobre el degradado lavanda (paleta por defecto).
+splash: la "A" de `AuthLogo` sobre el degradado lavanda (paleta por defecto),
+y `badge-96.png`, la insignia monocroma de los avisos de pago del navegador
+(D.11c: la misma "A", blanca sobre transparente; Android solo usa su canal
+alfa y la pinta con el color del sistema).
 
 Se ejecuta a mano cuando cambie la marca (requiere Pillow); los PNG van en git.
     python3 tool/web_icons.py
@@ -42,6 +45,16 @@ def icon(size, letter=0.56, radius=0.0):
     return image.resize((size, size), Image.LANCZOS)
 
 
+def badge(size, letter=0.86):
+    """Insignia del aviso (`badge` de la notificación web): solo la silueta."""
+    big = size * SCALE
+    image = Image.new("RGBA", (big, big), (255, 255, 255, 0))
+    font = ImageFont.truetype(str(FONT), round(big * letter))
+    ImageDraw.Draw(image).text(
+        (big / 2, big / 2), "A", font=font, fill=(255, 255, 255, 255), anchor="mm")
+    return image.resize((size, size), Image.LANCZOS)
+
+
 icons = ROOT / "web/icons"
 for size in (192, 512):
     icon(size, radius=0.22).save(icons / f"Icon-{size}.png")
@@ -49,3 +62,4 @@ for size in (192, 512):
     icon(size, letter=0.46).convert("RGB").save(icons / f"Icon-maskable-{size}.png")
 icon(180).convert("RGB").save(icons / "apple-touch-icon.png")
 icon(48, letter=0.66, radius=0.22).save(ROOT / "web/favicon.png")
+badge(96).save(icons / "badge-96.png")

@@ -51,6 +51,8 @@ import 'package:login_signup/features/services/presentation/screens/edit_service
 import 'package:login_signup/features/services/presentation/screens/new_category_screen.dart';
 import 'package:login_signup/features/services/presentation/screens/services_screen.dart';
 import 'package:login_signup/features/services/presentation/screens/new_service_screen.dart';
+import 'package:login_signup/features/breb/presentation/bindings/breb_settings_binding.dart';
+import 'package:login_signup/features/breb/presentation/screens/breb_settings_screen.dart';
 import 'package:login_signup/features/settings/presentation/bindings/business_settings_binding.dart';
 import 'package:login_signup/features/settings/presentation/screens/business_settings_screen.dart';
 import 'package:login_signup/features/statistics/presentation/bindings/statistics_binding.dart';
@@ -118,6 +120,10 @@ class GetRoutes {
 
   // Configuración del negocio (zona horaria, D-15). Solo Owner.
   static const String businessSettings = '/business-settings';
+
+  /// Bre-B (D.11c): correo de los avisos del banco, llaves y "que suene
+  /// todo pago". Solo Owner.
+  static const String brebSettings = '/breb-settings';
 
   // subscription Routes
   static const String subscriptionPlans = '/subscription-plans';
@@ -360,6 +366,16 @@ class GetRoutes {
       middlewares: RoleMiddleware.ownerOnly(),
       page: () => const BusinessSettingsScreen(),
       binding: BusinessSettingsBinding(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 250),
+      preventDuplicates: true,
+    ),
+
+    GetPage(
+      name: brebSettings,
+      middlewares: RoleMiddleware.ownerOnly(),
+      page: () => const BrebSettingsScreen(),
+      binding: BrebSettingsBinding(),
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 250),
       preventDuplicates: true,

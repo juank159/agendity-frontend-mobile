@@ -9,6 +9,8 @@ import 'package:login_signup/features/payments/domain/entities/custom_payment_me
 import 'package:login_signup/features/payments/domain/failures/payment_failures.dart';
 import 'package:login_signup/features/payments/domain/usecases/create_payment_usecase.dart';
 import 'package:login_signup/features/payments/domain/usecases/get_active_custom_payment_methods_usecase.dart';
+import 'package:login_signup/features/settings/domain/usecases/get_business_settings_usecase.dart';
+import 'package:login_signup/shared/controllers/session_controller.dart';
 import 'package:login_signup/shared/widgets/app_dialogs.dart';
 import 'package:login_signup/core/utils/cop_input_formatter.dart';
 import 'package:login_signup/shared/widgets/app_snackbar.dart';
@@ -20,12 +22,21 @@ class PaymentController extends GetxController {
   final CreatePaymentUseCase _createPayment;
   final GetActiveCustomPaymentMethodsUseCase _getCustomMethods;
 
+  /// Para saber si el negocio tiene llaves Bre-B (D.11c). Sin ellos no se
+  /// ofrece Bre-B.
+  final GetBusinessSettingsUseCase? _getBusinessSettings;
+  final SessionController? _session;
+
   PaymentController({
     required CreatePaymentUseCase createPaymentUseCase,
     required GetActiveCustomPaymentMethodsUseCase
         getActiveCustomPaymentMethodsUseCase,
+    GetBusinessSettingsUseCase? getBusinessSettingsUseCase,
+    SessionController? session,
   })  : _createPayment = createPaymentUseCase,
-        _getCustomMethods = getActiveCustomPaymentMethodsUseCase;
+        _getCustomMethods = getActiveCustomPaymentMethodsUseCase,
+        _getBusinessSettings = getBusinessSettingsUseCase,
+        _session = session;
 
   /// Texto del `MoneyField` "Monto recibido" (`45.000`).
   final amountController = TextEditingController();
@@ -33,6 +44,15 @@ class PaymentController extends GetxController {
   final method = PaymentMethod.CASH.obs;
   final customMethodId = RxnString();
   final isSaving = false.obs;
+
+  /// Se puede cobrar con Bre-B en este pago (Owner y negocio con llaves); lo
+  /// fija [start].
+  final brebAvailable = false.obs;
+
+  /// Elegido "Bre-B" en vez de un método de [method]: no se registra un pago
+  /// a mano, se abre el cobro y el pago lo registra el servidor cuando el
+  /// banco confirma.
+  final brebSelected = false.obs;
 
   /// Error de validación del monto (debajo del campo).
   final amountError = RxnString();
@@ -53,14 +73,22 @@ class PaymentController extends GetxController {
       (balanceDue * 100).round() < (total * 100).round();
 
   bool get needsTransactionId =>
-      method.value == PaymentMethod.TRANSFER ||
-      method.value == PaymentMethod.ONLINE;
+      !brebSelected.value &&
+      (method.value == PaymentMethod.TRANSFER ||
+          method.value == PaymentMethod.ONLINE);
 
   /// Prepara el formulario para [appointment] con el saldo pendiente
-  /// ([balanceDue]; sin él, el total) como monto.
-  void start(AppointmentEntity appointment, {double? balanceDue}) {
+  /// ([balanceDue]; sin él, el total) como monto. [brebAvailable]: ofrecer
+  /// Bre-B (ver [canChargeWithBreb]).
+  void start(
+    AppointmentEntity appointment, {
+    double? balanceDue,
+    bool brebAvailable = false,
+  }) {
     _appointment = appointment;
     _balanceDue = balanceDue;
+    this.brebAvailable.value = brebAvailable;
+    brebSelected.value = false;
     amountController.text = _amountText(this.balanceDue);
     transactionController.clear();
     method.value = PaymentMethod.CASH;
@@ -78,7 +106,26 @@ class PaymentController extends GetxController {
     return result.fold((_) => const [], (methods) => methods);
   }
 
+  /// ¿Se ofrece Bre-B? Solo al Owner (el servidor rechaza al Employee) y
+  /// solo si el negocio configuró al menos una llave. La configuración se
+  /// lee de local, así que responde también sin conexión (abrir el cobro sí
+  /// la exige: el diálogo de Bre-B lo explica). Si no se puede saber, no.
+  Future<bool> canChargeWithBreb() async {
+    final getSettings = _getBusinessSettings;
+    if (getSettings == null || _session?.isOwner != true) return false;
+    final result = await getSettings(NoParams());
+    return result.fold((_) => false, (settings) => settings.breb.hasLlaves);
+  }
+
+  void selectBreb() {
+    if (!brebAvailable.value) return;
+    brebSelected.value = true;
+    methodError.value = null;
+    customMethodId.value = null;
+  }
+
   void selectMethod(PaymentMethod value) {
+    brebSelected.value = false;
     method.value = value;
     methodError.value = null;
     if (value != PaymentMethod.CUSTOM) customMethodId.value = null;
@@ -88,6 +135,41 @@ class PaymentController extends GetxController {
     customMethodId.value = id;
     methodError.value = null;
   }
+
+  /// Monto a cobrar con Bre-B, ya validado con las reglas de [submit] (mayor
+  /// que cero, sin pasar del saldo y, si es menor, confirmado como
+  /// anticipo). `null` si no se puede cobrar: el error queda bajo el campo.
+  Future<double?> brebAmount() async {
+    final appointment = _appointment;
+    if (appointment == null || isSaving.value) return null;
+    amountError.value = null;
+    methodError.value = null;
+
+    final amount = parseCop(amountController.text)?.toDouble();
+    if (amount == null || amount <= 0) {
+      amountError.value = InvalidPaymentAmountFailure.notPositiveMessage;
+      return null;
+    }
+    final due = balanceDue;
+    if (_cents(amount) > _cents(due)) {
+      amountError.value =
+          'El monto no puede superar el saldo pendiente (${formatCop(due)})';
+      return null;
+    }
+    if (_cents(amount) < _cents(due) && !await _confirmAdvance(amount, due)) {
+      return null;
+    }
+    return amount;
+  }
+
+  Future<bool> _confirmAdvance(double amount, double due) =>
+      AppDialogs.confirm(
+        title: '¿Registrar un anticipo?',
+        message: 'Vas a registrar ${formatCop(amount)} de un saldo pendiente '
+            'de ${formatCop(due)}.',
+        confirmLabel: 'Registrar anticipo',
+        icon: Icons.payments_rounded,
+      );
 
   /// Registra el pago. `true` si quedó guardado (el diálogo se cierra).
   /// Un monto menor que el saldo es un anticipo y se confirma antes.
@@ -117,14 +199,7 @@ class PaymentController extends GetxController {
     }
     final looksValid = amount != null && amount > 0 && amount <= due;
     if (looksValid && _cents(amount) < _cents(due)) {
-      final confirmed = await AppDialogs.confirm(
-        title: '¿Registrar un anticipo?',
-        message: 'Vas a registrar ${formatCop(amount)} de un saldo pendiente '
-            'de ${formatCop(due)}.',
-        confirmLabel: 'Registrar anticipo',
-        icon: Icons.payments_rounded,
-      );
-      if (!confirmed) return false;
+      if (!await _confirmAdvance(amount, due)) return false;
     }
 
     isSaving.value = true;

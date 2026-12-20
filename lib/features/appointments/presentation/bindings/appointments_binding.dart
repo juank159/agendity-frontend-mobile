@@ -1,4 +1,8 @@
 import 'package:get/get.dart';
+import 'package:login_signup/core/services/push_notification_service.dart';
+import 'package:login_signup/features/breb/domain/usecases/create_breb_charge_usecase.dart';
+import 'package:login_signup/features/breb/presentation/controllers/breb_payment_controller.dart';
+import 'package:login_signup/shared/controllers/session_controller.dart';
 import 'package:login_signup/features/appointments/domain/usecases/get_available_slots_usecase.dart';
 import 'package:login_signup/features/appointments/presentation/controllers/agenda_slot_finder.dart';
 import 'package:login_signup/features/employees/domain/usecases/get_employees_usecase.dart';
@@ -84,9 +88,33 @@ class AppointmentsBinding implements Bindings {
       () => PaymentController(
         createPaymentUseCase: Get.find(),
         getActiveCustomPaymentMethodsUseCase: Get.find(),
+        // Bre-B (D.11c): se ofrece solo al Owner con llaves configuradas.
+        getBusinessSettingsUseCase:
+            Get.isRegistered<GetBusinessSettingsUseCase>()
+                ? Get.find<GetBusinessSettingsUseCase>()
+                : null,
+        session: Get.isRegistered<SessionController>()
+            ? Get.find<SessionController>()
+            : null,
       ),
       fenix: true,
     );
+    // Cobro Bre-B (se abre desde "Registrar pago"). `BrebPaymentDialog.show`
+    // lo borra al cerrar: cada cobro empieza con un controller nuevo.
+    if (Get.isRegistered<CreateBrebChargeUseCase>()) {
+      Get.lazyPut<BrebPaymentController>(
+        () => BrebPaymentController(
+          createBrebChargeUseCase: Get.find(),
+          getBrebChargeStatusUseCase: Get.find(),
+          cancelBrebChargeUseCase: Get.find(),
+          getUnassignedBrebPaymentsUseCase: Get.find(),
+          assignBrebPaymentUseCase: Get.find(),
+          paymentAlerts: PushNotificationService.paymentAlerts,
+          announcePaymentSeen: PushNotificationService.announceWebPaymentSeen,
+        ),
+        fenix: true,
+      );
+    }
     // Citas por mover y pagos por revisar tras sincronizar (10.03).
     Get.lazyPut<SyncAttentionController>(
       () => SyncAttentionController(

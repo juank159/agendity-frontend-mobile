@@ -117,9 +117,12 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog> {
       await _refresh();
       return;
     }
-    final methods = await Get.find<PaymentController>().loadCustomMethods();
+    final payments = Get.find<PaymentController>();
+    final methods = await payments.loadCustomMethods();
+    // Bre-B (D.11c): solo Owner y solo si el negocio tiene llaves.
+    final offerBreb = await payments.canChargeWithBreb();
     final paid = await PaymentDialog.show(a,
-        balanceDue: due, customMethods: methods);
+        balanceDue: due, customMethods: methods, offerBreb: offerBreb);
     if (paid) await _refresh();
   }
 

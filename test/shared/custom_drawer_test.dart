@@ -30,6 +30,7 @@ void main() {
     'Informes',
     'Comisiones',
     'Mi negocio',
+    'Bre-B (cobro con QR)',
     'Recordatorios',
     'Planes y suscripción',
   ];

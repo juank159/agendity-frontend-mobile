@@ -68,6 +68,7 @@ class BusinessSettingsScreen extends GetView<BusinessSettingsController> {
               _OpeningHoursCard(),
               _TimeZoneCard(),
               _PaletteCard(),
+              _BrebLinkCard(),
               _RemindersLinkCard(),
             ];
             return ListView(
@@ -293,13 +294,58 @@ class _RemindersLinkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _LinkCard(
+      tileKey: const Key('business-reminders'),
+      icon: Icons.notifications_active_rounded,
+      title: 'Recordatorios por WhatsApp',
+      subtitle: 'Antes de la cita, mantenimiento, cumpleaños y '
+          '"te extrañamos".',
+      onTap: () => Get.toNamed(GetRoutes.reminders),
+    );
+  }
+}
+
+/// Acceso a "Bre-B" (D.11c) desde "Mi negocio".
+class _BrebLinkCard extends StatelessWidget {
+  const _BrebLinkCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return _LinkCard(
+      tileKey: const Key('business-breb'),
+      icon: Icons.bolt_rounded,
+      title: 'Bre-B (cobro con QR)',
+      subtitle: 'Tus llaves, el QR de cobro y los avisos de pago.',
+      onTap: () => Get.toNamed(GetRoutes.brebSettings),
+    );
+  }
+}
+
+/// Tarjeta que lleva a otra pantalla de configuración del negocio.
+class _LinkCard extends StatelessWidget {
+  final Key tileKey;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _LinkCard({
+    required this.tileKey,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AppCard(
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       padding: EdgeInsets.zero,
       depth: 1,
       child: ListTile(
-        key: const Key('business-reminders'),
+        key: tileKey,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: Container(
           padding: const EdgeInsets.all(8),
@@ -307,15 +353,12 @@ class _RemindersLinkCard extends StatelessWidget {
             color: scheme.primaryContainer,
             borderRadius: AppRadii.chipRadius,
           ),
-          child: Icon(Icons.notifications_active_rounded,
-              size: 20, color: scheme.onPrimaryContainer),
+          child: Icon(icon, size: 20, color: scheme.onPrimaryContainer),
         ),
-        title: const Text('Recordatorios por WhatsApp',
-            style: TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: const Text('Antes de la cita, mantenimiento, cumpleaños y '
-            '"te extrañamos".'),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => Get.toNamed(GetRoutes.reminders),
+        onTap: onTap,
       ),
     );
   }

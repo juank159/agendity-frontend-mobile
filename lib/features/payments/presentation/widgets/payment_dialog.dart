@@ -5,16 +5,22 @@ import 'package:login_signup/core/config/theme_config.dart';
 import 'package:login_signup/core/utils/formatters.dart';
 import 'package:login_signup/core/widgets/app_gradient_button.dart';
 import 'package:login_signup/features/appointments/domain/entities/appointment_entity.dart';
+import 'package:login_signup/features/breb/presentation/widgets/breb_payment_dialog.dart';
 import 'package:login_signup/features/payments/domain/entities/custom_payment_method.dart';
 import 'package:login_signup/features/payments/presentation/controllers/payment_controller.dart';
 import 'package:login_signup/shared/widgets/payment_method_ui.dart';
 import 'package:login_signup/shared/widgets/app_dialog_title.dart';
+import 'package:login_signup/shared/widgets/app_note.dart';
 import 'package:login_signup/shared/widgets/money_field.dart';
 
 /// Diálogo "Registrar pago". No registra su controller: lo hace
 /// `AppointmentsBinding`. Usar [PaymentDialog.show], que prepara el
 /// formulario; devuelve `true` si se registró el pago.
 class PaymentDialog extends GetView<PaymentController> {
+  static const brebChipKey = Key('payment-method-breb');
+  static const brebNoteKey = Key('payment-breb-note');
+  static const confirmKey = Key('payment-confirm');
+
   final AppointmentEntity appointment;
 
   /// Métodos propios del negocio. Sin ellos no se ofrece "Otro método".
@@ -28,13 +34,16 @@ class PaymentDialog extends GetView<PaymentController> {
 
   /// Usa el navigator de GetX: quien lo llama suele cerrar antes su propio
   /// diálogo, y su `context` ya no sirve para abrir otro. [balanceDue] = lo
-  /// que falta por pagar (con anticipos); sin él, el total.
+  /// que falta por pagar (con anticipos); sin él, el total. [offerBreb]:
+  /// añadir "Bre-B" a los métodos (`PaymentController.canChargeWithBreb`).
   static Future<bool> show(
     AppointmentEntity appointment, {
     double? balanceDue,
     List<CustomPaymentMethod> customMethods = const [],
+    bool offerBreb = false,
   }) async {
-    Get.find<PaymentController>().start(appointment, balanceDue: balanceDue);
+    Get.find<PaymentController>().start(appointment,
+        balanceDue: balanceDue, brebAvailable: offerBreb);
     final result = await Get.dialog<bool>(
       PaymentDialog(appointment: appointment, customMethods: customMethods),
     );
@@ -88,12 +97,35 @@ class PaymentDialog extends GetView<PaymentController> {
                     children: [
                       for (final m in methods)
                         _MethodChip(
-                          method: m,
-                          selected: controller.method.value == m,
+                          icon: m.icon,
+                          label: m.displayName,
+                          selected: !controller.brebSelected.value &&
+                              controller.method.value == m,
                           onSelected: () => controller.selectMethod(m),
+                        ),
+                      // Bre-B no es un método que se registre a mano: abre
+                      // el cobro y el pago lo registra el servidor cuando el
+                      // banco confirma. Solo Owner y con llaves.
+                      if (controller.brebAvailable.value)
+                        _MethodChip(
+                          key: brebChipKey,
+                          icon: Icons.bolt_rounded,
+                          label: 'Bre-B',
+                          selected: controller.brebSelected.value,
+                          onSelected: controller.selectBreb,
                         ),
                     ],
                   ),
+                  if (controller.brebSelected.value) ...[
+                    const SizedBox(height: 14),
+                    const AppNote(
+                      'Le muestras la llave Bre-B al cliente y transfiere '
+                      'desde su banco. Se confirma solo.',
+                      key: brebNoteKey,
+                      tone: AppTone.info,
+                      icon: Icons.bolt_rounded,
+                    ),
+                  ],
                   if (controller.method.value == PaymentMethod.CUSTOM) ...[
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
@@ -135,13 +167,20 @@ class PaymentDialog extends GetView<PaymentController> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: AppGradientButton(
-                          label: 'Confirmar pago',
-                          icon: Icons.check_rounded,
+                          key: confirmKey,
+                          label: controller.brebSelected.value
+                              ? 'Cobrar con Bre-B'
+                              : 'Confirmar pago',
+                          icon: controller.brebSelected.value
+                              ? Icons.bolt_rounded
+                              : Icons.check_rounded,
                           expand: true,
                           loading: controller.isSaving.value,
                           onPressed: () async {
                             final navigator = Navigator.of(context);
-                            if (await controller.submit()) {
+                            if (controller.brebSelected.value) {
+                              await _chargeWithBreb(navigator);
+                            } else if (await controller.submit()) {
                               navigator.pop(true);
                             }
                           },
@@ -155,17 +194,31 @@ class PaymentDialog extends GetView<PaymentController> {
       ),
     );
   }
+
+  /// Abre el cobro Bre-B por el monto del formulario. Si el banco confirma,
+  /// este diálogo se cierra como pagado (quien lo abrió refresca la cita);
+  /// si se cancela, se queda abierto para cobrar con otro método.
+  Future<void> _chargeWithBreb(NavigatorState navigator) async {
+    final amount = await controller.brebAmount();
+    if (amount == null) return;
+    final paid = await BrebPaymentDialog.show(
+        appointmentId: appointment.id, amount: amount);
+    if (paid && navigator.mounted) navigator.pop(true);
+  }
 }
 
 /// Método de pago como chip con su ícono (sin la marca de Material: el ícono
 /// queda siempre visible y el elegido se resalta con el contenedor primario).
 class _MethodChip extends StatelessWidget {
-  final PaymentMethod method;
+  final IconData icon;
+  final String label;
   final bool selected;
   final VoidCallback onSelected;
 
   const _MethodChip({
-    required this.method,
+    super.key,
+    required this.icon,
+    required this.label,
     required this.selected,
     required this.onSelected,
   });
@@ -175,10 +228,10 @@ class _MethodChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return ChoiceChip(
       showCheckmark: false,
-      avatar: Icon(method.icon,
+      avatar: Icon(icon,
           size: 18,
           color: selected ? scheme.onPrimaryContainer : scheme.primary),
-      label: Text(method.displayName),
+      label: Text(label),
       selected: selected,
       onSelected: (_) => onSelected(),
     );

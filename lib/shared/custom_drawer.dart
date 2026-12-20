@@ -98,6 +98,9 @@ class CustomDrawer extends GetView<UserInfoController> {
             if (isOwner) ...[
               item(Icons.storefront_rounded, 'Mi negocio',
                   GetRoutes.businessSettings),
+              item(Icons.bolt_rounded, 'Bre-B (cobro con QR)',
+                  GetRoutes.brebSettings,
+                  key: const Key('drawer-breb')),
               item(Icons.notifications_active_rounded, 'Recordatorios',
                   GetRoutes.reminders),
               item(Icons.workspace_premium_rounded, 'Planes y suscripción',

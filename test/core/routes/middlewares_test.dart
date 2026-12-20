@@ -99,6 +99,7 @@ void main() {
       GetRoutes.statistics,
       GetRoutes.commissions,
       GetRoutes.subscriptionPlans,
+      GetRoutes.brebSettings,
     ];
     const public = [
       GetRoutes.splas,

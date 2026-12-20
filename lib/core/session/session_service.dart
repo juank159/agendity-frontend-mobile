@@ -14,7 +14,8 @@ typedef TimeZoneLoader = Future<String?> Function();
 /// - `restore()`: auto-login del splash.
 /// - `start(token)`: tras un login correcto.
 /// - `end()`: logout (solo el token y la zona; el resto de datos locales lo
-///   limpia quien cierra sesión).
+///   limpia quien cierra sesión). Antes de borrar el token llama a
+///   `onSessionEnding`; al terminar, a `onSessionEnded`.
 /// - `onSessionExpired`: lo asigna presentation (3.02 FP) para navegar al
 ///   login. Lo dispara el `AuthInterceptor` del Dio `'api'` ante un 401.
 ///
@@ -37,6 +38,20 @@ class SessionService {
   /// Hay sesión lista (tras `start` o un `restore` con sesión). La DI lo
   /// conecta con el motor de sincronización (10.02).
   void Function()? onSessionReady;
+
+  /// Cierre de sesión voluntario: se llama ANTES de borrar el token, mientras
+  /// las peticiones aún van autenticadas (D.11c: dar de baja este equipo de
+  /// los avisos push). Se espera como mucho [endingTimeout]; si falla o
+  /// tarda, la sesión se cierra igual. No se llama si la sesión expiró (el
+  /// token ya no vale) ni si no había token.
+  Future<void> Function()? onSessionEnding;
+
+  /// La sesión terminó (cierre voluntario o expirada), con el token ya
+  /// borrado.
+  void Function()? onSessionEnded;
+
+  /// Espera máxima de [onSessionEnding] (los tests la acortan).
+  Duration endingTimeout = const Duration(seconds: 5);
 
   String? _timeZone;
 
@@ -91,8 +106,21 @@ class SessionService {
   }
 
   Future<void> end() async {
+    final ending = onSessionEnding;
+    if (ending != null && await _tokenStore.readToken() != null) {
+      try {
+        await ending().timeout(endingTimeout);
+      } catch (error) {
+        AppLogger.error('Cierre de sesión: aviso previo', error.runtimeType);
+      }
+    }
+    await _clear();
+  }
+
+  Future<void> _clear() async {
     await _tokenStore.clearToken();
     await _forgetTimeZone();
+    onSessionEnded?.call();
   }
 
   /// La zona del negocio cambió (respuesta de `GET`/`PATCH /settings`).
@@ -114,7 +142,7 @@ class SessionService {
   /// Core nunca navega.
   Future<void> handleSessionExpired(String expiredToken) async {
     if (await _tokenStore.readToken() != expiredToken) return;
-    await end();
+    await _clear();
     await onSessionExpired?.call();
   }
 

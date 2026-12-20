@@ -66,6 +66,17 @@ class SettingsRepositoryImpl implements SettingsRepository {
           AppPalette? palette) =>
       _update(BusinessSettingsModel.themePaletteUpdate(palette));
 
+  @override
+  Future<Either<Failure, BrebSettings>> getBrebSettings() => safeCall(() async {
+        final fresh = await _remote.getSettings();
+        await _saveLocally(fresh);
+        return (await _applied(fresh)).breb;
+      });
+
+  @override
+  Future<Either<Failure, BusinessSettings>> updateBreb(BrebSettings breb) =>
+      _update(BusinessSettingsModel.brebUpdate(breb));
+
   Future<Either<Failure, BusinessSettings>> _update(
           Map<String, dynamic> changes) =>
       safeCall(() async {

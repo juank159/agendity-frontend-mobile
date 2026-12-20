@@ -55,6 +55,11 @@ class EnvConfig {
     return value.isEmpty ? null : value;
   }
 
+  /// Clave pública de push web de Firebase (VAPID, "Certificados push web").
+  /// Solo por `--dart-define=FIREBASE_VAPID_KEY=…` (la pone el `Dockerfile`
+  /// de la PWA). Vacía = avisos web apagados, sin errores (D.11c).
+  static const firebaseVapidKey = String.fromEnvironment('FIREBASE_VAPID_KEY');
+
   static void validateEnv() {
     final requiredVars = ['API_URL'];
     final missingVars = requiredVars

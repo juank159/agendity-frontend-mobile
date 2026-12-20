@@ -135,11 +135,13 @@ abstract final class ErrorMapper {
     429: _tooManyRequests,
   };
 
+  /// Con `info`: un `BAD_REQUEST` de negocio trae su motivo (Bre-B, D.11c).
   static Failure _validation(_Parts p) => ValidationFailure(
       message: p.message,
       code: p.code,
       statusCode: p.statusCode,
-      details: p.details);
+      details: p.details,
+      info: p.info);
   static Failure _invalidVerificationCode(_Parts p) =>
       InvalidVerificationCodeFailure(
           message: p.message, statusCode: p.statusCode, details: p.details);

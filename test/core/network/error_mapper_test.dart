@@ -189,6 +189,17 @@ void main() {
       expect(failure.info['reason'], 'Y');
     });
 
+    test('details objeto en un 400 BAD_REQUEST (motivos de Bre-B, D.11c)', () {
+      final failure = ErrorMapper.fromResponse(
+          400,
+          body(400, 'BAD_REQUEST', 'Ese pago ya se asignó a otro cobro',
+              {'reason': 'BREB_EMAIL_ALREADY_ASSIGNED'}));
+      expect(failure, isA<ValidationFailure>());
+      expect(failure.code, ApiErrorCode.badRequest);
+      expect(failure.details, isEmpty);
+      expect(failure.info, {'reason': 'BREB_EMAIL_ALREADY_ASSIGNED'});
+    });
+
     test('details en lista no cambia (VALIDATION_ERROR) y no llena info', () {
       final failure = ErrorMapper.fromResponse(
           400, body(400, 'VALIDATION_ERROR', 'Datos', ['a', 'b']));

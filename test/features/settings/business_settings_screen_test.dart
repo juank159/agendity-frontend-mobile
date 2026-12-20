@@ -101,6 +101,26 @@ class FakeSettingsRepository implements SettingsRepository {
         : current.copyWith(themePalette: palette);
     return Right(current);
   }
+
+  // D.11c: llaves Bre-B (la pantalla de "Mi negocio" no las usa).
+  final brebUpdates = <BrebSettings>[];
+
+  @override
+  Future<Either<Failure, BrebSettings>> getBrebSettings() async {
+    final failure = getFailure;
+    if (failure != null) return Left(failure);
+    return Right(current.breb);
+  }
+
+  @override
+  Future<Either<Failure, BusinessSettings>> updateBreb(
+      BrebSettings breb) async {
+    brebUpdates.add(breb);
+    final failure = updateFailure;
+    if (failure != null) return Left(failure);
+    current = current.copyWith(breb: breb);
+    return Right(current);
+  }
 }
 
 const zones = [

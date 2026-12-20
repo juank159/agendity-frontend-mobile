@@ -3,15 +3,18 @@ import 'package:login_signup/core/utils/json_read.dart';
 import 'package:login_signup/features/settings/domain/entities/business_settings.dart';
 
 /// DTO de `GET`/`PATCH /settings` (y del documento `business_settings` del
-/// feed de sync): `{timezone, name, slug, opening_hours, theme_palette}`
+/// feed de sync): `{timezone, name, slug, opening_hours, theme_palette, breb}`
 /// (`opening_hours`: `[{day_of_week, start_time, end_time}]` o `null`;
-/// `theme_palette`: `lavanda|rosa|azul|turquesa|coral|grafito` o `null`).
+/// `theme_palette`: `lavanda|rosa|azul|turquesa|coral|grafito` o `null`;
+/// `breb`: `{llaves: [{id, label, llave, qr_template?}], notify_all_payments}`,
+/// D.11; en el documento local puede faltar o ser `null`).
 class BusinessSettingsModel {
   final String timeZone;
   final String? name;
   final String? slug;
   final OpeningHours? openingHours;
   final AppPalette? themePalette;
+  final BrebSettings breb;
 
   const BusinessSettingsModel({
     required this.timeZone,
@@ -19,12 +22,14 @@ class BusinessSettingsModel {
     this.slug,
     this.openingHours,
     this.themePalette,
+    this.breb = BrebSettings.empty,
   });
 
   /// Sin `timezone` no es una respuesta válida (`FormatException` →
   /// `ServerFailure`). Franjas ilegibles (sin día de 1 a 7) se descartan.
   /// Una paleta que falta (backend anterior a 12.01, documento local viejo) o
-  /// desconocida cuenta como `null`, igual que en el backend.
+  /// desconocida cuenta como `null`, igual que en el backend. Sin `breb`
+  /// (backend anterior a D.11, documento local viejo) = sin llaves.
   factory BusinessSettingsModel.fromJson(Map<String, dynamic>? json) {
     final timeZone = JsonRead.asOptionalString(json?['timezone']);
     if (timeZone == null) {
@@ -37,6 +42,30 @@ class BusinessSettingsModel {
       slug: JsonRead.asOptionalString(json?['slug']),
       openingHours: rawHours is List ? _readHours(rawHours) : null,
       themePalette: AppPalette.fromId(json?['theme_palette']),
+      breb: _readBreb(json?['breb']),
+    );
+  }
+
+  /// Llaves sin `id` o sin `llave` se descartan (no se podrían editar ni
+  /// cobrar); `notify_all_payments` solo vale con `true` exacto, como en el
+  /// backend (`brebNotifyAllPayments`).
+  static BrebSettings _readBreb(Object? raw) {
+    if (raw is! Map) return BrebSettings.empty;
+    final llaves = raw['llaves'];
+    return BrebSettings(
+      llaves: [
+        if (llaves is List)
+          for (final row in JsonRead.asMapList(llaves))
+            if (JsonRead.asOptionalString(row['id']) case final id?)
+              if (JsonRead.asOptionalString(row['llave']) case final llave?)
+                BrebLlave(
+                  id: id,
+                  label: JsonRead.asString(row['label']),
+                  llave: llave,
+                  qrTemplate: JsonRead.asString(row['qr_template']),
+                ),
+      ],
+      notifyAllPayments: raw['notify_all_payments'] == true,
     );
   }
 
@@ -79,12 +108,30 @@ class BusinessSettingsModel {
   static Map<String, dynamic> themePaletteUpdate(AppPalette? palette) =>
       {'theme_palette': palette?.id};
 
+  /// Sección `breb` de `PATCH /settings` (`BrebSettingsDto`): las llaves
+  /// sustituyen a las guardadas; `qr_template` solo se envía si hay.
+  static Map<String, dynamic> brebUpdate(BrebSettings breb) => {
+        'breb': {
+          'llaves': [
+            for (final llave in breb.llaves)
+              {
+                'id': llave.id,
+                'label': llave.label,
+                'llave': llave.llave,
+                if (llave.hasQrTemplate) 'qr_template': llave.qrTemplate,
+              },
+          ],
+          'notify_all_payments': breb.notifyAllPayments,
+        },
+      };
+
   BusinessSettings toEntity() => BusinessSettings(
         timeZone: timeZone,
         name: name,
         slug: slug,
         openingHours: openingHours,
         themePalette: themePalette,
+        breb: breb,
       );
 
   /// Forma de la API (para guardar en local la respuesta de un PATCH).
@@ -94,5 +141,6 @@ class BusinessSettingsModel {
         'slug': slug,
         ...openingHoursUpdate(openingHours),
         ...themePaletteUpdate(themePalette),
+        ...brebUpdate(breb),
       };
 }

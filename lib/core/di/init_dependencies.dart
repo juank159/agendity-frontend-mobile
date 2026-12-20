@@ -1,11 +1,14 @@
 // lib/core/di/init_dependencies.dart
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 
 import 'package:login_signup/core/database/local_database_holder.dart';
 import 'package:login_signup/core/network/api_client.dart';
+import 'package:login_signup/core/services/push_notification_service.dart';
+import 'package:login_signup/core/services/push_token_api.dart';
 import 'package:login_signup/core/sync/offline_store.dart';
 import 'package:login_signup/core/sync/sync_api.dart';
 import 'package:login_signup/core/sync/sync_engine.dart';
@@ -15,10 +18,13 @@ import 'package:login_signup/core/session/time_zone_store.dart';
 import 'package:login_signup/core/session/token_store.dart';
 import 'package:login_signup/shared/controllers/theme_controller.dart';
 import 'package:login_signup/shared/local_storage/local_storage.dart';
+import 'package:login_signup/shared/widgets/app_snackbar.dart';
+import 'package:login_signup/core/config/app_tokens.dart';
 import '../config/env_config.dart';
 import 'package:login_signup/features/appointments/appointments_dependencies.dart';
 import 'package:login_signup/features/auth/auth_dependencies.dart';
 import 'package:login_signup/features/auth/presentation/bindings/session_binding.dart';
+import 'package:login_signup/features/breb/breb_dependencies.dart';
 import 'package:login_signup/features/clients/clients_dependencies.dart';
 import 'package:login_signup/features/employees/employees_dependencies.dart';
 import 'package:login_signup/features/payments/payments_dependencies.dart';
@@ -91,6 +97,7 @@ class DependencyInjection {
       );
 
       _initOffline();
+      _initPush();
 
       AppLogger.debug('Core dependencies initialized successfully');
     } catch (e) {
@@ -121,6 +128,39 @@ class DependencyInjection {
     engine.start();
   }
 
+  /// Avisos push de pagos Bre-B (D.11c): este equipo se registra en el
+  /// servidor al iniciar sesión (y en el auto-login), se confirma cada cierto
+  /// tiempo con la app abierta y se da de baja al cerrar sesión, antes de
+  /// borrar el token. Va después de `_initOffline` (encadena su
+  /// `onSessionReady`).
+  static void _initPush() {
+    final session = Get.find<SessionService>();
+    PushNotificationService.api =
+        PushTokenApi(Get.find<Dio>(tag: apiClientTag));
+    final onReady = session.onSessionReady;
+    session.onSessionReady = () {
+      onReady?.call();
+      PushNotificationService.registerToken().ignore();
+      PushNotificationService.startKeepAlive();
+    };
+    session.onSessionEnding = PushNotificationService.unregisterToken;
+    session.onSessionEnded = PushNotificationService.forgetRegistration;
+    // Pago confirmado por push: la cita y su pago bajan ya (el cobro en
+    // pantalla deja de consultar el estado en cuanto llega el aviso).
+    PushNotificationService.paymentAlerts.listen((_) =>
+        Get.find<SyncEngine>().requestSync(immediate: true));
+    // Navegador con la app visible: no hay notificación del sistema (el
+    // service worker no muestra nada), así que el pago se avisa en pantalla.
+    if (kIsWeb) {
+      PushNotificationService.paymentAlerts.listen((alert) => AppSnackbar.show(
+            AppTone.success,
+            alert.body,
+            title: alert.title,
+            duration: const Duration(seconds: 6),
+          ));
+    }
+  }
+
   static Future<void> _initFeatures() async {
     try {
       if (!Get.isRegistered<Dio>(tag: apiClientTag)) {
@@ -139,6 +179,7 @@ class DependencyInjection {
       SettingsDependencies.init();
       NotificationsDependencies.init();
       RemindersDependencies.init();
+      BrebDependencies.init();
       // D-22: antes de ThemeController (_initThemeController).
       ThemeDependencies.init();
 

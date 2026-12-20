@@ -77,7 +77,9 @@ class CancelledFailure extends Failure {
   }) : super(message: message ?? defaultMessage);
 }
 
-/// 400/422: `VALIDATION_ERROR` o `BAD_REQUEST`. `details` trae la lista de errores.
+/// 400/422: `VALIDATION_ERROR` o `BAD_REQUEST`. `details` trae la lista de
+/// errores; un `BAD_REQUEST` de negocio puede traer su motivo en [info]
+/// (`details.reason`, p. ej. los de Bre-B, D.11c).
 class ValidationFailure extends Failure {
   static const defaultMessage = 'Los datos enviados no son válidos';
 
@@ -86,6 +88,7 @@ class ValidationFailure extends Failure {
     super.code,
     super.statusCode,
     super.details,
+    super.info,
   }) : super(message: message ?? defaultMessage);
 }
 

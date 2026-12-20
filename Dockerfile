@@ -23,9 +23,14 @@ RUN ./tool/web_assets.sh
 ARG OPS_URL=""
 ARG OPS_KEY=""
 ARG OPS_RELEASE=""
+# Avisos de pago Bre-B en el navegador (D.11c): clave PÚBLICA de push web de
+# Firebase (Cloud Messaging > Certificados push web). Vacía = avisos web
+# apagados, sin errores.
+ARG FIREBASE_VAPID_KEY=""
 RUN flutter build web --release --no-wasm-dry-run --pwa-strategy=none \
     --dart-define=OPS_URL=$OPS_URL --dart-define=OPS_KEY=$OPS_KEY \
-    --dart-define=OPS_RELEASE=$OPS_RELEASE
+    --dart-define=OPS_RELEASE=$OPS_RELEASE \
+    --dart-define=FIREBASE_VAPID_KEY=$FIREBASE_VAPID_KEY
 
 # Páginas legales en la misma dirección de la app.
 RUN cp privacidad.html terminos.html build/web/

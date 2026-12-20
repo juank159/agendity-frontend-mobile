@@ -52,7 +52,16 @@ dependencies:
   http_parser: ^4.0.2
   fl_chart: ^0.65.0
   url_launcher: ^6.3.1
-  firebase_core: ^2.23.1
+  firebase_core: ^3.13.1
+  firebase_messaging: ^15.2.5
+  # D.11c (Bre-B, réplica de Menú Plat, mismas versiones): QR del cobro,
+  # sonido de respaldo, voz con el monto, puente con el navegador y volumen
+  # de la voz en Android.
+  qr_flutter: ^4.1.0
+  audioplayers: ^6.1.0
+  flutter_tts: ^4.2.0
+  web: ^1.1.1
+  volume_controller: ^3.5.0
   flutter_local_notifications: ^18.0.1
   google_sign_in: ^6.2.1
   flutter_launcher_icons: ^0.14.3
@@ -97,6 +106,7 @@ flutter:
   assets:
     - assets/images/
     - assets/fonts/OFL.txt
+    - assets/sounds/
     - .env
 
   # Plus Jakarta Sans (D-22/12.03, licencia OFL en assets/fonts/OFL.txt):

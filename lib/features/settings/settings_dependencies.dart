@@ -9,7 +9,9 @@ import 'package:login_signup/core/sync/sync_engine.dart';
 import 'package:login_signup/features/settings/data/datasources/settings_remote_datasource.dart';
 import 'package:login_signup/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:login_signup/features/settings/domain/repositories/settings_repository.dart';
+import 'package:login_signup/features/settings/domain/usecases/get_breb_settings_usecase.dart';
 import 'package:login_signup/features/settings/domain/usecases/get_business_settings_usecase.dart';
+import 'package:login_signup/features/settings/domain/usecases/update_breb_settings_usecase.dart';
 import 'package:login_signup/features/settings/domain/usecases/update_business_name_usecase.dart';
 import 'package:login_signup/features/settings/domain/usecases/update_business_palette_usecase.dart';
 import 'package:login_signup/features/settings/domain/usecases/update_business_time_zone_usecase.dart';
@@ -47,6 +49,11 @@ abstract final class SettingsDependencies {
         fenix: true);
     Get.lazyPut(
         () => UpdateBusinessPaletteUseCase(Get.find<SettingsRepository>()),
+        fenix: true);
+    // D.11c: llaves Bre-B y "que suene todo pago".
+    Get.lazyPut(() => GetBrebSettingsUseCase(Get.find<SettingsRepository>()),
+        fenix: true);
+    Get.lazyPut(() => UpdateBrebSettingsUseCase(Get.find<SettingsRepository>()),
         fenix: true);
   }
 }

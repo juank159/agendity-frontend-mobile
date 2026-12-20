@@ -25,4 +25,13 @@ abstract class SettingsRepository {
   /// sin paleta del negocio.
   Future<Either<Failure, BusinessSettings>> updateThemePalette(
       AppPalette? palette);
+
+  /// Llaves Bre-B y "que suene todo pago", **recién leídas del servidor**
+  /// (`GET /settings`, con conexión): la pantalla de llaves no debe partir de
+  /// una copia local vieja, porque al guardar sustituye la lista entera.
+  Future<Either<Failure, BrebSettings>> getBrebSettings();
+
+  /// `PATCH /settings {breb}` (solo Owner, con conexión). Las llaves enviadas
+  /// sustituyen a las guardadas.
+  Future<Either<Failure, BusinessSettings>> updateBreb(BrebSettings breb);
 }

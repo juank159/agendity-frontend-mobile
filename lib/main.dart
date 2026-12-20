@@ -1,4 +1,3 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,7 +11,7 @@ import 'package:login_signup/core/di/init_dependencies.dart';
 import 'package:login_signup/core/ops/ops_reporter.dart';
 import 'package:login_signup/core/session/session_repository.dart';
 import 'package:login_signup/core/routes/routes.dart';
-import 'package:login_signup/firebase_options.dart';
+import 'package:login_signup/core/services/push_notification_service.dart';
 import 'package:login_signup/shared/controllers/session_controller.dart';
 import 'package:login_signup/shared/controllers/theme_controller.dart';
 import 'package:login_signup/core/utils/app_logger.dart';
@@ -21,12 +20,15 @@ Future<void> main() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
 
-    // Inicializa Firebase con las opciones correctas para la plataforma
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    // Firebase y avisos push de pagos Bre-B (D.11c). En la web no se espera:
+    // bajar el SDK de Firebase retrasaría el primer cuadro y, sin conexión,
+    // impediría abrir la PWA. Nunca lanza: sin Firebase, la app sigue.
+    if (kIsWeb) {
+      PushNotificationService.init().ignore();
+    } else {
+      await PushNotificationService.init();
+    }
 
-    // El resto de tu código de inicialización
     await EnvConfig.init();
     EnvConfig.validateEnv();
     await initializeDateFormatting('es', null);
@@ -37,6 +39,8 @@ Future<void> main() async {
     AppLogger.debug('Rutas registradas: ${GetRoutes.routes.length}');
 
     runApp(const MyApp());
+    // Permiso de avisos (Android/iOS) sin bloquear el primer cuadro.
+    PushNotificationService.requestPermissionAfterStart().ignore();
   } catch (e) {
     AppLogger.error('Error inicializando la aplicación', e);
     rethrow;

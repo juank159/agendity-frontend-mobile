@@ -1,12 +1,14 @@
 import 'package:login_signup/common/enums/app_palette_enum.dart';
+import 'package:login_signup/features/settings/domain/entities/breb_settings.dart';
 import 'package:login_signup/features/settings/domain/entities/opening_hours.dart';
 
 export 'package:login_signup/common/enums/app_palette_enum.dart';
+export 'package:login_signup/features/settings/domain/entities/breb_settings.dart';
 export 'package:login_signup/features/settings/domain/entities/opening_hours.dart';
 
 /// Configuración del negocio (`GET /settings`): zona horaria IANA (6.01,
 /// D-15), nombre y slug del link público (8.00), horario de apertura (8.01) y
-/// paleta del negocio (12.02, D-22).
+/// paleta del negocio (12.02, D-22) y llaves Bre-B (D.11c).
 class BusinessSettings {
   final String timeZone;
 
@@ -26,12 +28,17 @@ class BusinessSettings {
   /// usa la del dispositivo o lavanda (`resolvePalette`, feature `theme`).
   final AppPalette? themePalette;
 
+  /// Llaves Bre-B y "que suene todo pago" (`breb`). Sin configurar =
+  /// [BrebSettings.empty].
+  final BrebSettings breb;
+
   const BusinessSettings({
     required this.timeZone,
     this.name,
     this.slug,
     this.openingHours,
     this.themePalette,
+    this.breb = BrebSettings.empty,
   });
 
   bool get hasOpeningHours => openingHours != null;
@@ -46,6 +53,7 @@ class BusinessSettings {
     bool clearOpeningHours = false,
     AppPalette? themePalette,
     bool clearThemePalette = false,
+    BrebSettings? breb,
   }) =>
       BusinessSettings(
         timeZone: timeZone ?? this.timeZone,
@@ -55,6 +63,7 @@ class BusinessSettings {
             clearOpeningHours ? null : openingHours ?? this.openingHours,
         themePalette:
             clearThemePalette ? null : themePalette ?? this.themePalette,
+        breb: breb ?? this.breb,
       );
 
   @override
@@ -65,14 +74,16 @@ class BusinessSettings {
           other.name == name &&
           other.slug == slug &&
           other.openingHours == openingHours &&
-          other.themePalette == themePalette;
+          other.themePalette == themePalette &&
+          other.breb == breb;
 
   @override
   int get hashCode =>
-      Object.hash(timeZone, name, slug, openingHours, themePalette);
+      Object.hash(timeZone, name, slug, openingHours, themePalette, breb);
 
   @override
   String toString() =>
       'BusinessSettings(timeZone: $timeZone, name: $name, slug: $slug, '
-      'openingHours: $openingHours, themePalette: ${themePalette?.id})';
+      'openingHours: $openingHours, themePalette: ${themePalette?.id}, '
+      'breb: $breb)';
 }

@@ -1,6 +1,7 @@
 // lib/core/services/notification_service.dart
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:login_signup/core/services/payment_alert_rules.dart';
 import 'package:login_signup/core/utils/app_logger.dart';
 import 'package:login_signup/core/utils/business_time_zone.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -11,9 +12,13 @@ class NotificationService {
 
   late FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
 
+  /// Termina cuando el plugin quedó inicializado (los avisos de pago lo
+  /// esperan antes de mostrarse).
+  late final Future<void> _ready;
+
   NotificationService._internal() {
     flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-    _initializeNotifications();
+    _ready = _initializeNotifications();
   }
 
   /// En la web (PWA) `flutter_local_notifications` no tiene implementación:
@@ -173,6 +178,66 @@ class NotificationService {
       platformChannelSpecifics,
       payload: payload,
     );
+  }
+
+  // ───────────── Pagos Bre-B (D.11c, réplica de Menú Plat) ─────────────
+
+  /// Canal Android de pagos: caja registradora y sin vibración. Lo crea de
+  /// verdad `MainApplication.kt` (para que exista con la app cerrada); aquí
+  /// se repite para los avisos mostrados con la app abierta. No espera a
+  /// [_ready]: crear un canal no necesita el plugin inicializado.
+  Future<void> ensurePaymentChannel() async {
+    if (_unsupported) return;
+    try {
+      await flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(_paymentChannel);
+    } catch (e) {
+      AppLogger.error('No se pudo crear el canal de pagos', e);
+    }
+  }
+
+  static const _paymentChannel = AndroidNotificationChannel(
+    kPaymentChannelId,
+    kPaymentChannelName,
+    description: kPaymentChannelDescription,
+    importance: Importance.max,
+    playSound: true,
+    sound: RawResourceAndroidNotificationSound(kPaymentSoundRaw),
+    enableVibration: false,
+  );
+
+  /// Aviso de un pago Bre-B recibido con la app abierta (con la app cerrada
+  /// lo muestra el sistema): suena la caja registradora y no vibra.
+  Future<void> showPaymentAlert({
+    required String title,
+    required String body,
+  }) async {
+    if (_unsupported) return;
+    try {
+      await _ready;
+      await flutterLocalNotificationsPlugin.show(
+        'breb_payment_confirmed'.hashCode,
+        title,
+        body,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            kPaymentChannelId,
+            kPaymentChannelName,
+            channelDescription: kPaymentChannelDescription,
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: true,
+            sound: RawResourceAndroidNotificationSound(kPaymentSoundRaw),
+            enableVibration: false,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+      );
+    } catch (e) {
+      AppLogger.error('No se pudo mostrar el aviso de pago', e);
+    }
   }
 
   // ✅ NUEVO MÉTODO: Cancelar una notificación programada

@@ -1,45 +1,118 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Política de Privacidad</title>
-    <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; margin: 40px; }
-        h1, h2 { color: #2C3E50; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Política de privacidad de Agendity.">
+  <meta name="theme-color" content="#7C5CFC">
+  <title>Política de Privacidad · Agendity</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400; font-display: swap;
+      src: url('assets/assets/fonts/PlusJakartaSans-Regular.ttf') format('truetype'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 600; font-display: swap;
+      src: url('assets/assets/fonts/PlusJakartaSans-SemiBold.ttf') format('truetype'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-display: swap;
+      src: url('assets/assets/fonts/PlusJakartaSans-ExtraBold.ttf') format('truetype'); }
+    :root {
+      --primary: #7C5CFC; --primary-2: #B04CF0;
+      --bg: #F7F5FF; --card: #FFFFFF; --text: #1F1B2E; --muted: #625B7A;
+      --line: #E6E1F5; --chip: #EFEAFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #14121C; --card: #1E1B29; --text: #ECE9F7; --muted: #A9A2C2;
+              --line: #302B42; --chip: #2A2440; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+    header { background: linear-gradient(135deg, var(--primary-2), var(--primary));
+      color: #fff; text-align: center; padding: 36px 20px 76px;
+      border-radius: 0 0 28px 28px; }
+    .brand { display: inline-flex; flex-direction: column; align-items: center;
+      gap: 8px; color: #fff; text-decoration: none; }
+    .logo { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center;
+      background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.45);
+      font-weight: 800; font-size: 28px; }
+    .brand-name { font-weight: 800; font-size: 20px; }
+    .brand-tag { font-size: 13px; opacity: .85; margin-top: -6px; }
+    main { max-width: 760px; margin: -48px auto 0; padding: 0 16px 40px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+      padding: 28px 24px; box-shadow: 0 12px 32px rgba(124,92,252,.12); }
+    h1 { font-size: 26px; font-weight: 800; line-height: 1.25; margin: 0 0 8px;
+      text-wrap: balance; }
+    .updated { display: inline-block; background: var(--chip); color: var(--primary);
+      font-weight: 600; font-size: 13px; padding: 4px 12px; border-radius: 999px; margin: 0 0 8px; }
+    @media (prefers-color-scheme: dark) { .updated { color: #C9BBFF; } }
+    h2 { font-size: 17px; font-weight: 800; margin: 28px 0 6px; padding-top: 20px;
+      border-top: 1px solid var(--line); }
+    p { margin: 0 0 10px; color: var(--muted); }
+    ul { margin: 0 0 10px; padding-left: 22px; color: var(--muted); }
+    li::marker { color: var(--primary); }
+    strong, a { color: var(--primary); font-weight: 600; }
+    @media (prefers-color-scheme: dark) { strong, a { color: #C9BBFF; } }
+    a { text-underline-offset: 3px; }
+    footer { max-width: 760px; margin: 0 auto; padding: 0 16px 40px; text-align: center;
+      font-size: 14px; color: var(--muted); }
+    footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px;
+      margin-bottom: 10px; }
+    .button { display: inline-block; margin-top: 24px; padding: 12px 22px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary-2), var(--primary)); color: #fff;
+      text-decoration: none; font-weight: 600; }
+  </style>
 </head>
 <body>
-    <h1>Política de Privacidad</h1>
-    <p>Última actualización: 10 marzo 2025</p>
+  <header>
+    <a class="brand" href="./" aria-label="Ir a Agendity">
+      <span class="logo" aria-hidden="true">A</span>
+      <span class="brand-name">Agendity</span>
+      <span class="brand-tag">Tu agenda, en orden</span>
+    </a>
+  </header>
+  <main>
+    <article class="card">
+      <h1>Política de Privacidad</h1>
+      <p class="updated">Última actualización: 10 de marzo de 2025</p>
 
-    <h2>1. Introducción</h2>
-    <p>Bienvenido a nuestra aplicación de agendamiento de citas. Nos comprometemos a proteger tu privacidad y garantizar la seguridad de tus datos personales.</p>
+      <h2>1. Introducción</h2>
+      <p>Bienvenido a nuestra aplicación de agendamiento de citas. Nos comprometemos a proteger tu privacidad y garantizar la seguridad de tus datos personales.</p>
 
-    <h2>2. Información que recopilamos</h2>
-    <p>Recopilamos información que nos proporcionas directamente al registrarte, como tu nombre, correo electrónico y número de teléfono. También podemos recopilar datos sobre tus citas y preferencias.</p>
+      <h2>2. Información que recopilamos</h2>
+      <p>Recopilamos información que nos proporcionas directamente al registrarte, como tu nombre, correo electrónico y número de teléfono. También podemos recopilar datos sobre tus citas y preferencias.</p>
 
-    <h2>3. Uso de la información</h2>
-    <p>Utilizamos tu información para:</p>
-    <ul>
-        <li>Agendar y gestionar citas.</li>
-        <li>Enviar notificaciones y recordatorios.</li>
-        <li>Mejorar nuestros servicios.</li>
-    </ul>
+      <h2>3. Uso de la información</h2>
+      <p>Utilizamos tu información para:</p>
+      <ul>
+      <li>Agendar y gestionar citas.</li>
+      <li>Enviar notificaciones y recordatorios.</li>
+      <li>Mejorar nuestros servicios.</li>
+      </ul>
 
-    <h2>4. Compartición de datos</h2>
-    <p>No vendemos ni compartimos tu información personal con terceros, excepto cuando sea necesario para prestar el servicio o por requerimiento legal.</p>
+      <h2>4. Compartición de datos</h2>
+      <p>No vendemos ni compartimos tu información personal con terceros, excepto cuando sea necesario para prestar el servicio o por requerimiento legal.</p>
 
-    <h2>5. Seguridad</h2>
-    <p>Implementamos medidas de seguridad para proteger tu información, pero recuerda que ningún método de transmisión en internet es 100% seguro.</p>
+      <h2>5. Seguridad</h2>
+      <p>Implementamos medidas de seguridad para proteger tu información, pero recuerda que ningún método de transmisión en internet es 100% seguro.</p>
 
-    <h2>6. Tus derechos</h2>
-    <p>Puedes acceder, corregir o eliminar tu información en cualquier momento contactándonos a nuestro correo de soporte.</p>
+      <h2>6. Tus derechos</h2>
+      <p>Puedes acceder, corregir o eliminar tu información en cualquier momento contactándonos a nuestro correo de soporte.</p>
 
-    <h2>7. Cambios en esta política</h2>
-    <p>Nos reservamos el derecho de modificar esta política en cualquier momento. Cualquier cambio será notificado en la aplicación.</p>
+      <h2>7. Cambios en esta política</h2>
+      <p>Nos reservamos el derecho de modificar esta política en cualquier momento. Cualquier cambio será notificado en la aplicación.</p>
 
-    <h2>8. Contacto</h2>
-    <p>Si tienes dudas sobre esta política, puedes escribirnos a: <strong>Agenditygroup@gmail.com</strong></p>
+      <h2>8. Contacto</h2>
+      <p>Si tienes dudas sobre esta política, puedes escribirnos a: <a href="mailto:Agenditygroup@gmail.com">Agenditygroup@gmail.com</a></p>
+
+      <a class="button" href="./">Abrir Agendity</a>
+    </article>
+  </main>
+  <footer>
+    <nav>
+      <a href="terminos.html">Términos y Condiciones</a>
+      <a href="mailto:Agenditygroup@gmail.com">Contacto</a>
+    </nav>
+    Agendity · Agenda de citas, clientes y pagos para tu negocio
+  </footer>
 </body>
 </html>

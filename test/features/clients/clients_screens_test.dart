@@ -26,6 +26,7 @@ import 'package:login_signup/features/clients/domain/usecases/get_clients_page_u
 import 'package:login_signup/features/clients/domain/usecases/import_clients_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/update_client_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/upload_client_image_usecase.dart';
+import 'package:login_signup/features/clients/presentation/bindings/clients_binding.dart';
 import 'package:login_signup/features/clients/presentation/controllers/device_contacts.dart';
 import 'package:login_signup/features/clients/presentation/controllers/device_contacts_search.dart';
 import 'package:login_signup/features/clients/presentation/controllers/clients_controller.dart';
@@ -209,6 +210,50 @@ void main() {
           return true;
         },
       ));
+
+  // Los demás tests crean los controllers a mano; estos pasan por los
+  // bindings de las rutas, como la app. Con un `Get.find()` sin tipo en un
+  // parámetro opcional, la pantalla real salía en gris y aquí no se veía.
+  group('Bindings de las rutas', () {
+    setUp(() {
+      signInAs('Owner');
+      Get.lazyPut(() => GetClientsPageUseCase(repo));
+      Get.lazyPut(() => GetClientByIdUseCase(repo));
+      Get.lazyPut(() => CreateClientUseCase(repo));
+      Get.lazyPut(() => UpdateClientUseCase(repo));
+      Get.lazyPut(() => DeleteClientUseCase(repo));
+      Get.lazyPut(() => ImportClientsUseCase(repo));
+      Get.lazyPut(() => UploadClientImageUseCase(repo));
+    });
+
+    for (final (name, size) in const [
+      ('celular', Size(390, 844)),
+      ('computador', Size(1440, 900)),
+    ]) {
+      testWidgets('Clientela abre y muestra los clientes ($name)',
+          (tester) async {
+        ClientsBinding().dependencies();
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(GetMaterialApp(
+          theme: ThemeConfig.lightTheme,
+          home: const ClientsScreen(),
+        ));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(ErrorWidget), findsNothing);
+        expect(find.text('Ana Pérez'), findsOneWidget);
+      });
+    }
+
+    test('Nuevo cliente y Editar cliente se crean', () {
+      NewClientBinding().dependencies();
+      EditClientBinding().dependencies();
+      expect(Get.find<NewClientController>(), isNotNull);
+      expect(Get.find<EditClientController>(), isNotNull);
+    });
+  });
 
   group('Lista', () {
     test('filtro "Sin consentimiento" llega a la consulta', () async {

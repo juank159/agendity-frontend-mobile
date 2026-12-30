@@ -1,5 +1,4 @@
 import 'package:dartz/dartz.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:login_signup/core/errors/failures.dart';
@@ -13,6 +12,7 @@ import 'package:login_signup/features/settings/domain/entities/breb_settings.dar
 import 'package:login_signup/features/settings/domain/usecases/breb_settings_rules.dart';
 import 'package:login_signup/features/settings/domain/usecases/get_breb_settings_usecase.dart';
 import 'package:login_signup/features/settings/domain/usecases/update_breb_settings_usecase.dart';
+import 'package:login_signup/shared/utils/copy_text.dart';
 import 'package:login_signup/shared/utils/external_link.dart';
 import 'package:login_signup/shared/widgets/app_snackbar.dart';
 
@@ -216,8 +216,7 @@ class BrebSettingsController extends GetxController {
   Future<void> copyEmail() async {
     final email = inboundEmail.value;
     if (email.isEmpty) return;
-    await Clipboard.setData(ClipboardData(text: email));
-    AppSnackbar.info('Dirección copiada al portapapeles', title: 'Copiado');
+    await copyText(email, done: 'Dirección copiada al portapapeles');
   }
 
   /// Los últimos correos que llegaron a la dirección del negocio y no se

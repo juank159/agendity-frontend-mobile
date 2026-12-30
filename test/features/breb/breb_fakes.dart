@@ -102,10 +102,14 @@ class FakeBrebRepository implements BrebRepository {
 class ClipboardSpy {
   String? text;
 
+  /// `true` = el navegador no deja copiar.
+  bool denied = false;
+
   void install() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') {
+        if (denied) throw PlatformException(code: 'copy_fail');
         text = (call.arguments as Map)['text'] as String?;
       }
       return null;

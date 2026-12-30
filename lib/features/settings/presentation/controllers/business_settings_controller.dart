@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:login_signup/common/entities/work_hours.dart';
 import 'package:login_signup/core/config/env_config.dart';
@@ -19,6 +18,7 @@ import 'package:login_signup/features/settings/domain/usecases/update_opening_ho
 import 'package:login_signup/shared/controllers/session_controller.dart';
 import 'package:login_signup/shared/controllers/sync_controller.dart';
 import 'package:login_signup/shared/controllers/theme_controller.dart';
+import 'package:login_signup/shared/utils/copy_text.dart';
 import 'package:login_signup/shared/utils/external_link.dart';
 import 'package:login_signup/shared/utils/share_text.dart';
 import 'package:login_signup/shared/widgets/app_dialogs.dart';
@@ -237,9 +237,8 @@ class BusinessSettingsController extends GetxController {
   Future<void> copyLink() async {
     final link = bookingLink;
     if (link == null) return;
-    await Clipboard.setData(ClipboardData(text: link));
-    AppSnackbar.success('Pégalo donde quieras compartirlo',
-        title: 'Link copiado');
+    await copyText(link,
+        done: 'Pégalo donde quieras compartirlo', title: 'Link copiado');
   }
 
   /// Texto que se comparte: invitación con el nombre del negocio y el link.

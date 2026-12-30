@@ -132,41 +132,36 @@ class _ForwardingCard extends GetView<BrebSettingsController> {
           const SizedBox(height: 12),
           Obx(() {
             final email = controller.inboundEmail.value;
-            return Semantics(
-              button: email.isNotEmpty,
-              label: email.isEmpty
-                  ? 'Dirección de correo: cargando'
-                  : 'Copiar la dirección $email',
-              excludeSemantics: true,
-              child: Material(
-                color: scheme.surfaceContainerHighest,
-                shape: RoundedRectangleBorder(
-                  borderRadius: AppRadii.chipRadius,
-                  side: BorderSide(color: scheme.outlineVariant),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: BrebSettingsScreen.emailKey,
-                  onTap: email.isEmpty ? null : controller.copyEmail,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            email.isEmpty ? 'Cargando…' : email,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurface,
-                            ),
-                          ),
+            // El texto se puede seleccionar a mano y el botón copia: si el
+            // navegador bloquea uno, queda el otro.
+            return Material(
+              color: scheme.surfaceContainerHighest,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppRadii.chipRadius,
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        email.isEmpty ? 'Cargando…' : email,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
                         ),
-                        if (email.isNotEmpty)
-                          Icon(Icons.copy_rounded,
-                              size: 16, color: scheme.primary),
-                      ],
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      key: BrebSettingsScreen.emailKey,
+                      tooltip: 'Copiar la dirección',
+                      color: scheme.primary,
+                      onPressed: email.isEmpty ? null : controller.copyEmail,
+                      icon: const Icon(Icons.copy_rounded, size: 20),
+                    ),
+                  ],
                 ),
               ),
             );

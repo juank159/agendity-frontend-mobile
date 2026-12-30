@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:login_signup/features/clients/domain/usecases/create_client_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/request_consent_link_usecase.dart';
 import 'package:login_signup/features/clients/presentation/controllers/clients_controller.dart';
 import 'package:login_signup/features/clients/presentation/controllers/device_contacts.dart';
@@ -16,7 +17,10 @@ class ClientsBinding extends Bindings {
           getClientsPageUseCase: Get.find(),
           importClientsUseCase: Get.find(),
           readDeviceContacts: readDeviceContacts,
-          createClientUseCase: Get.find(),
+          // Parámetro opcional: con `Get.find()` a secas GetX buscaría el tipo
+          // anulable ("CreateClientUseCase?"), que nadie registra, y la
+          // pantalla quedaba en gris en todas las plataformas.
+          createClientUseCase: Get.find<CreateClientUseCase>(),
           contacts: DeviceContactsSearch.device(),
         ));
   }

@@ -94,31 +94,47 @@ void listenServiceWorkerVoice(
 bool _speechUnlocked = false;
 bool _unlockInstalled = false;
 
+/// Toques que SÍ dan permiso para hablar. `pointerdown` y `touchstart` no
+/// están a propósito: con el dedo, el navegador no los cuenta como gesto del
+/// usuario (solo cuenta al levantarlo), y en iPhone la voz quedaba muda.
+const _speechUnlockEvents = ['pointerup', 'touchend', 'click', 'keydown'];
+
 /// Los navegadores no dejan hablar sin un toque previo del usuario en la
-/// página (Chrome: "user activation"; Safari iOS: igual). Al PRIMER toque o
-/// tecla se dice una frase vacía y queda desbloqueada la voz para los pagos
-/// que lleguen después.
+/// página (Chrome: "user activation"; Safari iOS: igual, y cada vez que se
+/// abre la app empieza bloqueada). En cada toque se dice una frase vacía
+/// HASTA que el navegador confirma que la aceptó; ahí queda desbloqueada la
+/// voz para los pagos que lleguen solos después.
 void installWebSpeechUnlock() {
   if (_unlockInstalled) return;
+  if (!_has(web.window as JSObject, 'speechSynthesis')) return;
   _unlockInstalled = true;
   late final JSFunction handler;
-  void unlock(web.Event _) {
+  void unlocked() {
     if (_speechUnlocked) return;
     _speechUnlocked = true;
-    try {
-      final synth = web.window.speechSynthesis;
-      final u = web.SpeechSynthesisUtterance(' ');
-      u.volume = 0;
-      synth.speak(u);
-      synth.getVoices();
-    } catch (_) {}
-    for (final type in const ['pointerdown', 'keydown', 'touchend']) {
+    for (final type in _speechUnlockEvents) {
       web.window.removeEventListener(type, handler, true.toJS);
     }
   }
 
+  void unlock(web.Event _) {
+    if (_speechUnlocked) return;
+    try {
+      final synth = web.window.speechSynthesis;
+      // Ya hay algo sonando o en cola (un mismo toque dispara varios eventos).
+      if (synth.speaking || synth.pending) return;
+      final u = web.SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      final ok = ((web.Event _) => unlocked()).toJS;
+      u.onstart = ok;
+      u.onend = ok;
+      synth.speak(u);
+      synth.getVoices();
+    } catch (_) {}
+  }
+
   handler = unlock.toJS;
-  for (final type in const ['pointerdown', 'keydown', 'touchend']) {
+  for (final type in _speechUnlockEvents) {
     web.window.addEventListener(type, handler, true.toJS);
   }
 }
@@ -154,6 +170,10 @@ Future<bool> speakInBrowser(String text) async {
       u.voice = voices.firstWhere((v) => v.lang == lang);
     }
     final finished = Completer<bool>();
+    var started = false;
+    u.onstart = ((web.Event _) {
+      started = true;
+    }).toJS;
     u.onend = ((web.Event _) {
       if (!finished.isCompleted) finished.complete(true);
     }).toJS;
@@ -162,9 +182,16 @@ Future<bool> speakInBrowser(String text) async {
       if (!finished.isCompleted) finished.complete(false);
     }).toJS;
     // Chrome a veces queda "en pausa" tras cambiar de pestaña.
-    synth.cancel();
+    if (synth.speaking || synth.pending) synth.cancel();
     synth.resume();
     synth.speak(u);
+    // iPhone, con la voz bloqueada: no suena y tampoco avisa el error. Si a
+    // los 3 s no arrancó ni está en cola, se da por no dicha (campanita).
+    Timer(const Duration(seconds: 3), () {
+      if (started || finished.isCompleted) return;
+      if (synth.speaking || synth.pending) return;
+      finished.complete(false);
+    });
     return await finished.future.timeout(
       const Duration(seconds: 12),
       onTimeout: () => true,

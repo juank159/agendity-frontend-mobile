@@ -13,6 +13,7 @@ import 'package:login_signup/features/breb/presentation/controllers/breb_payment
 import 'package:login_signup/features/breb/presentation/widgets/breb_qr_dialog.dart';
 import 'package:login_signup/features/breb/presentation/widgets/breb_received_payments_dialog.dart';
 import 'package:login_signup/features/breb/presentation/widgets/web_payment_alerts_card.dart';
+import 'package:login_signup/shared/utils/copy_text.dart';
 import 'package:login_signup/shared/widgets/app_dialog_title.dart';
 import 'package:login_signup/shared/widgets/app_snackbar.dart';
 
@@ -572,9 +573,7 @@ class _LlaveCard extends StatelessWidget {
   const _LlaveCard({required this.llave, required this.amount});
 
   void _copy() {
-    Clipboard.setData(ClipboardData(text: llave.llave));
-    AppSnackbar.info('${llave.label} copiada al portapapeles',
-        title: 'Copiado');
+    copyText(llave.llave, done: '${llave.label} copiada al portapapeles');
   }
 
   void _showQr(BuildContext context) {

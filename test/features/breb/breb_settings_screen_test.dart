@@ -391,6 +391,27 @@ void main() {
       await expireSnackbar(tester);
     });
 
+    testWidgets('si no se puede copiar, lo dice', (tester) async {
+      clipboard.denied = true;
+      await pumpScreen(tester);
+
+      await tapKey(tester, BrebSettingsScreen.emailKey);
+
+      expect(clipboard.text, isNull);
+      expect(find.text('No se pudo copiar'), findsOneWidget);
+      await expireSnackbar(tester);
+    });
+
+    testWidgets('la dirección se puede seleccionar a mano', (tester) async {
+      await pumpScreen(tester);
+
+      expect(
+        find.widgetWithText(
+            SelectableText, 'pagos-ag0123456789ab@pagos.agendity.co'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('correos recibidos: motivo, código de Gmail y enlace de '
         'confirmación', (tester) async {
       final received = DateTime(2030, 1, 1, 9, 30);

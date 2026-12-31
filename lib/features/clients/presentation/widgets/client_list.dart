@@ -43,7 +43,9 @@ class ClientList extends GetView<ClientsController> {
             ? 'Prueba con otra búsqueda o quita los filtros.'
             : controller.contacts.canList
                 ? 'Crea uno, o búscalo por nombre: aparecen tus contactos.'
-                : 'Crea el primero.',
+                : controller.canImportFile
+                    ? 'Crea el primero, o toca "Cliente" para importar tus contactos.'
+                    : 'Crea el primero.',
         emptyActionLabel: filtered ? 'Quitar filtros' : 'Nuevo cliente',
         emptyActionIcon: filtered
             ? Icons.filter_alt_off_rounded

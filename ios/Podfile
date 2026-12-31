@@ -59,6 +59,9 @@ post_install do |installer|
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [
         '$(inherited)',
         'PERMISSION_NOTIFICATIONS=1',
+        # Sin esto, permission_handler responde siempre "sin permiso" y la
+        # búsqueda en los contactos no arranca sola en iPhone.
+        'PERMISSION_CONTACTS=1',
         'COCOAPODS=1',
         'FORCE_STATIC=1',
         'FIR_SWIFT_NAME=1',

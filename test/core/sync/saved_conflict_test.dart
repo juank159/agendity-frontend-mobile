@@ -181,13 +181,27 @@ void main() {
     expect(attention.toRescheduleCount.value, 1);
   });
 
-  test('cada pasada correcta avisa una vez; una sin red no', () async {
+  test('una pasada con cambios avisa una vez; sin nada nuevo o sin red, no',
+      () async {
     final before = sync.dataVersion.value;
+    await engine.syncNow();
+    await settle();
+    expect(sync.dataVersion.value, before);
+
+    server.serverUpsertClient('cli-2', {'name': 'Luz', 'phone': '3009998888'});
     await engine.syncNow();
     await settle();
     expect(sync.dataVersion.value, before + 1);
 
     server.offline = true;
+    await engine.syncNow();
+    await settle();
+    expect(sync.dataVersion.value, before + 1);
+  });
+
+  test('al cambiar el día del negocio avisa aunque no baje nada', () async {
+    final before = sync.dataVersion.value;
+    BusinessTimeZone.clock = () => DateTime.utc(2026, 11, 2, 13);
     await engine.syncNow();
     await settle();
     expect(sync.dataVersion.value, before + 1);

@@ -57,6 +57,11 @@ class AppointmentsController extends GetxController {
   DateTime now() => _now();
 
   final appointments = <AppointmentEntity>[].obs;
+
+  /// Sube cuando las citas pudieron **cambiar** (crear, editar, cobrar,
+  /// sincronizar, reintentar), no al moverse por el calendario. Lo escucha
+  /// quien consulta datos a partir de ellas (`AgendaSummaryController`).
+  final dataRevision = 0.obs;
   final currentView = CalendarView.day.obs;
   late final Rx<DateTime> selectedDate = _now().obs;
   final isLoading = false.obs;
@@ -410,6 +415,7 @@ class AppointmentsController extends GetxController {
       (loaded) {
         error.value = null;
         appointments.assignAll(loaded);
+        if (force) dataRevision.value++;
       },
     );
   }
@@ -427,6 +433,7 @@ class AppointmentsController extends GetxController {
       appointments.add(changed);
     }
     appointments.sort((a, b) => a.startInstant.compareTo(b.startInstant));
+    dataRevision.value++;
   }
 
   /// Tras crear una cita: queda a la vista al momento, sin esperar a volver

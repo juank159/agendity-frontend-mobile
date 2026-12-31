@@ -64,21 +64,22 @@ class AgendaSummary {
 ///   de hoy: el mismo número que Informes (pagos de hoy, netos de
 ///   reembolsos; sin conexión lo calcula con los datos locales).
 ///
-/// Se recalcula cuando cambia la lista de la agenda ([agendaChanges]: crear,
-/// editar, pagar, sincronizar o cambiar la zona del negocio recargan la
-/// agenda).
+/// Se recalcula cuando cambian las citas ([agendaChanges]: crear, editar,
+/// pagar, sincronizar o cambiar la zona del negocio), no al cambiar de vista
+/// o de día: cada cálculo consulta los ingresos al servidor. Varios avisos
+/// seguidos se juntan en una sola consulta más.
 class AgendaSummaryController extends GetxController {
   final GetAppointmentsUseCase _getAppointments;
   final GetAppointmentBalanceUseCase _getBalance;
   final GetPaymentStatsUseCase? _getPaymentStats;
-  final RxList<AppointmentEntity>? _agendaChanges;
+  final RxInt? _agendaChanges;
   final DateTime Function() _now;
 
   AgendaSummaryController({
     required GetAppointmentsUseCase getAppointmentsUseCase,
     required GetAppointmentBalanceUseCase getAppointmentBalanceUseCase,
     GetPaymentStatsUseCase? getPaymentStatsUseCase,
-    RxList<AppointmentEntity>? agendaChanges,
+    RxInt? agendaChanges,
     DateTime Function()? now,
   })  : _getAppointments = getAppointmentsUseCase,
         _getBalance = getAppointmentBalanceUseCase,
@@ -95,7 +96,8 @@ class AgendaSummaryController extends GetxController {
   final expanded = true.obs;
 
   Worker? _agendaWorker;
-  int _request = 0;
+  Future<void>? _running;
+  bool _again = false;
 
   /// Hoy en el negocio.
   DateTime get today {
@@ -124,7 +126,7 @@ class AgendaSummaryController extends GetxController {
     super.onInit();
     final changes = _agendaChanges;
     if (changes != null) {
-      _agendaWorker = ever<List<AppointmentEntity>>(changes, (_) => load());
+      _agendaWorker = ever<int>(changes, (_) => load());
     }
     load();
   }
@@ -137,10 +139,26 @@ class AgendaSummaryController extends GetxController {
 
   /// Vuelve a calcular los números de hoy. Si una parte falla, conserva su
   /// último valor.
-  Future<void> load() async {
-    final request = ++_request;
+  Future<void> load() {
+    final running = _running;
+    if (running != null) {
+      _again = true;
+      return running;
+    }
+    return _running = _loop().whenComplete(() => _running = null);
+  }
+
+  Future<void> _loop() async {
+    do {
+      _again = false;
+      await _read();
+    } while (_again && !isClosed);
+  }
+
+  Future<void> _read() async {
     final results = await Future.wait([_loadAppointments(), _loadIncome()]);
-    if (request != _request) return;
+    // Pidieron otra mientras tanto: vale la siguiente.
+    if (_again || isClosed) return;
     final counts = results[0] as AgendaSummary?;
     final income = results[1] as double?;
     if (counts == null && income == null) return;

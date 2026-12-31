@@ -1,0 +1,50 @@
+/// Texto escrito con "letras de adorno" de Unicode (𝙲𝚛𝚒𝚜𝚝𝚒𝚊𝚗, Ｌｕｉｓ), que
+/// algunos usan en los nombres de sus contactos, en letras normales.
+///
+/// Con ellas el buscador no encuentra el nombre y, en la web, el navegador
+/// baja fuentes extra (casi 300 KB) solo para pintarlo.
+String plainText(String text) {
+  if (!text.runes.any((c) => c > 0x2FF)) return text;
+  final out = StringBuffer();
+  for (final code in text.runes) {
+    out.write(_plain(code));
+  }
+  return _compose(out.toString());
+}
+
+String _plain(int code) {
+  // Alfabetos matemáticos: 13 estilos de A-Z y a-z seguidos, y sus cifras.
+  if (code >= 0x1D400 && code <= 0x1D6A3) {
+    final i = (code - 0x1D400) % 52;
+    return String.fromCharCode(i < 26 ? 0x41 + i : 0x61 + i - 26);
+  }
+  if (code >= 0x1D7CE && code <= 0x1D7FF) {
+    return String.fromCharCode(0x30 + (code - 0x1D7CE) % 10);
+  }
+  // Ancho completo.
+  if (code >= 0xFF01 && code <= 0xFF5E) {
+    return String.fromCharCode(code - 0xFEE0);
+  }
+  return _letterlike[code] ?? String.fromCharCode(code);
+}
+
+/// Las que faltan en los alfabetos matemáticos porque ya existían.
+const _letterlike = {
+  0x210E: 'h', 0x212C: 'B', 0x2130: 'E', 0x2131: 'F', 0x210B: 'H',
+  0x2110: 'I', 0x2112: 'L', 0x2133: 'M', 0x211B: 'R', 0x212F: 'e',
+  0x210A: 'g', 0x2134: 'o', 0x212D: 'C', 0x210C: 'H', 0x2111: 'I',
+  0x211C: 'R', 0x2128: 'Z', 0x2102: 'C', 0x210D: 'H', 0x2115: 'N',
+  0x2119: 'P', 0x211A: 'Q', 0x211D: 'R', 0x2124: 'Z',
+};
+
+/// Letra + tilde suelta → letra con tilde (`a` + `´` → `á`).
+String _compose(String text) => text.replaceAllMapped(
+    RegExp('([aeiouAEIOUnN])([\u0301\u0303\u0308])'),
+    (m) => _composed['${m[1]}${m[2]}'] ?? m[0]!);
+
+const _composed = {
+  'a\u0301': 'á', 'e\u0301': 'é', 'i\u0301': 'í', 'o\u0301': 'ó',
+  'u\u0301': 'ú', 'A\u0301': 'Á', 'E\u0301': 'É', 'I\u0301': 'Í',
+  'O\u0301': 'Ó', 'U\u0301': 'Ú', 'n\u0303': 'ñ', 'N\u0303': 'Ñ',
+  'u\u0308': 'ü', 'U\u0308': 'Ü',
+};

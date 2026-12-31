@@ -68,6 +68,10 @@ class AppAvatar extends StatelessWidget {
                   width: size,
                   height: size,
                   fit: BoxFit.cover,
+                  // Se decodifica al tamaño en que se ve, no al original:
+                  // una lista con fotos gasta mucha menos memoria.
+                  cacheWidth:
+                      (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
                   errorBuilder: (_, __, ___) => initials,
                 )
               : initials,

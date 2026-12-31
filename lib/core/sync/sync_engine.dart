@@ -24,6 +24,10 @@ class SyncStatus {
   final int needsAttention;
   final DateTime? lastSyncedAt;
 
+  /// Sube cuando una pasada cambió algo: bajó cambios o el servidor
+  /// respondió a lo subido. Si no sube, no hay nada nuevo que leer.
+  final int dataRevision;
+
   /// Último error que no fue de red (sesión, servidor…).
   final Failure? lastError;
 
@@ -33,6 +37,7 @@ class SyncStatus {
     this.pending = 0,
     this.needsAttention = 0,
     this.lastSyncedAt,
+    this.dataRevision = 0,
     this.lastError,
   });
 
@@ -42,6 +47,7 @@ class SyncStatus {
     int? pending,
     int? needsAttention,
     DateTime? lastSyncedAt,
+    int? dataRevision,
     Failure? lastError,
     bool clearError = false,
   }) =>
@@ -51,6 +57,7 @@ class SyncStatus {
         pending: pending ?? this.pending,
         needsAttention: needsAttention ?? this.needsAttention,
         lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+        dataRevision: dataRevision ?? this.dataRevision,
         lastError: clearError ? null : lastError ?? this.lastError,
       );
 }
@@ -84,6 +91,11 @@ class SyncEngine {
   bool _again = false;
   Timer? _debounceTimer;
   Timer? _periodic;
+  int _dataRevision = 0;
+
+  /// La app no se ve: la pasada periódica se salta (salvo que haya algo por
+  /// subir). Al volver, quien lo quita pide una inmediata.
+  bool inBackground = false;
 
   static const cursorKey = 'cursor';
   static const deviceKey = 'device_id';
@@ -117,6 +129,7 @@ class SyncEngine {
   void start() {
     _periodic?.cancel();
     _periodic = Timer(_current.online ? interval : offlineInterval, () {
+      if (inBackground && _current.pending == 0) return start();
       unawaited(syncNow().whenComplete(start));
     });
   }
@@ -166,7 +179,10 @@ class SyncEngine {
       await _push(db);
       await _pull(db);
       _emit(_current.copyWith(
-          online: true, lastSyncedAt: DateTime.now(), clearError: true));
+          online: true,
+          lastSyncedAt: DateTime.now(),
+          dataRevision: _dataRevision,
+          clearError: true));
     } catch (error) {
       final failure = ErrorMapper.fromObject(error);
       if (failure is NetworkFailure) {
@@ -193,6 +209,7 @@ class SyncEngine {
       // Sin respuesta, lanza: nada del lote se toca.
       final results = await _api.push(
           deviceId, [for (final entry in batch) entry.toPush()]);
+      _dataRevision++;
       final byId = {for (final r in results) r.mutationId: r};
 
       final toRestore = <OutboxEntry>[];
@@ -296,6 +313,7 @@ class SyncEngine {
         }
         await _setMeta(db, cursorKey, page.cursor);
       });
+      if (page.changes.isNotEmpty) _dataRevision++;
       cursor = page.cursor;
       if (!page.hasMore) break;
     }
@@ -325,6 +343,7 @@ class SyncEngine {
       await _setMeta(db, cursorKey, '0');
       if (epoch != null) await _setMeta(db, epochKey, epoch);
     });
+    _dataRevision++;
   }
 
   /// Tras bajar todo de nuevo: lo local = servidor + lo pendiente de subir,

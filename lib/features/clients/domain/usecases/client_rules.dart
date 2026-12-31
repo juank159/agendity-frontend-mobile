@@ -1,3 +1,4 @@
+import 'package:login_signup/core/utils/plain_text.dart';
 import 'package:login_signup/features/clients/domain/entities/client_entity.dart';
 
 /// Reglas de los datos de un cliente que la app comprueba antes de enviarlos
@@ -27,12 +28,12 @@ abstract final class ClientRules {
 
   static bool isValidEmail(String email) => _email.hasMatch(email.trim());
 
-  /// Textos sin espacios sobrantes, teléfono normalizado y opcionales vacíos
+  /// Textos sin espacios sobrantes ni letras de adorno ([plainText]), teléfono normalizado y opcionales vacíos
   /// como `null` (un email vacío = sin email).
   static ClientEntity normalize(ClientEntity client) => ClientEntity(
         id: client.id,
-        name: client.name.trim(),
-        lastname: client.lastname.trim(),
+        name: plainText(client.name).trim(),
+        lastname: plainText(client.lastname).trim(),
         email: _optional(client.email),
         phone: normalizePhone(client.phone),
         image: _optional(client.image),

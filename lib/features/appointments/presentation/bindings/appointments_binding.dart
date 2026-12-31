@@ -51,7 +51,7 @@ class AppointmentsBinding implements Bindings {
       fenix: true,
     );
     // Cabecera "Hola…" con los números de hoy (12.04): se recalcula cuando
-    // cambia la lista de la agenda. "Ingresos hoy" = pagos de hoy (12.05),
+    // cambian las citas (no al moverse por el calendario). "Ingresos hoy" = pagos de hoy (12.05),
     // con el mismo use case que Informes.
     Get.lazyPut<AgendaSummaryController>(
       () => AgendaSummaryController(
@@ -60,7 +60,7 @@ class AppointmentsBinding implements Bindings {
         getPaymentStatsUseCase: Get.isRegistered<GetPaymentStatsUseCase>()
             ? Get.find<GetPaymentStatsUseCase>()
             : null,
-        agendaChanges: Get.find<AppointmentsController>().appointments,
+        agendaChanges: Get.find<AppointmentsController>().dataRevision,
       ),
       fenix: true,
     );

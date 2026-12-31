@@ -98,6 +98,11 @@ class AppointmentsController extends GetxController {
   /// otra vista o fecha: el calendario se vuelve a montar en esa fecha.
   final navigation = 0.obs;
 
+  /// Hora que debe quedar a la vista al montar el calendario (la cita recién
+  /// creada); `null` = la de siempre (hoy, cerca de "ahora").
+  DateTime? get focusTime => _focusTime;
+  DateTime? _focusTime;
+
   AppointmentsRange? _range;
   int _request = 0;
   Worker? _timeZoneWorker;
@@ -295,6 +300,7 @@ class AppointmentsController extends GetxController {
   Future<void> changeView(CalendarView view, {DateTime? targetDate}) {
     currentView.value = view;
     if (targetDate != null) selectedDate.value = targetDate;
+    _focusTime = null;
     navigation.value++;
     return _load(rangeFor(view, selectedDate.value));
   }
@@ -308,13 +314,21 @@ class AppointmentsController extends GetxController {
   Future<void> step(int direction) {
     final d = selectedDate.value;
     final target = switch (currentView.value) {
-      CalendarView.month => DateTime(d.year, d.month + direction, 1),
+      CalendarView.month =>
+        _todayIfInMonth(DateTime(d.year, d.month + direction, 1)),
       CalendarView.week ||
       CalendarView.workWeek =>
         DateTime(d.year, d.month, d.day + 7 * direction),
       _ => DateTime(d.year, d.month, d.day + direction),
     };
     return changeView(currentView.value, targetDate: target);
+  }
+
+  DateTime _todayIfInMonth(DateTime month) {
+    final today = _now();
+    return today.year == month.year && today.month == month.month
+        ? today
+        : month;
   }
 
   /// "Hoy": la vista actual en el día de hoy del negocio.
@@ -336,13 +350,34 @@ class AppointmentsController extends GetxController {
   void onViewChanged(ViewChangedDetails details) {
     final dates = details.visibleDates;
     if (dates.isEmpty) return;
-    selectedDate.value = dates[dates.length ~/ 2];
+    selectedDate.value = _selectedWithin(dates);
     final first = dates.first;
     final last = dates.last;
     _load(AppointmentsRange(
       start: DateTime(first.year, first.month, first.day),
       end: DateTime(last.year, last.month, last.day + 1),
     ));
+  }
+
+  /// Día elegido al moverse a [dates]: el que ya estaba si sigue a la vista
+  /// (pasar por Semana o Mes y volver a Día no cambia de día); si no, hoy; y
+  /// si tampoco, el mismo día de la semana o el primero del mes.
+  DateTime _selectedWithin(List<DateTime> dates) {
+    final current = selectedDate.value;
+    if (currentView.value == CalendarView.month) {
+      final middle = dates[dates.length ~/ 2];
+      if (current.year == middle.year && current.month == middle.month) {
+        return current;
+      }
+      return _todayIfInMonth(DateTime(middle.year, middle.month, 1));
+    }
+    bool sees(DateTime day) => dates.any((d) =>
+        d.year == day.year && d.month == day.month && d.day == day.day);
+    if (sees(current)) return current;
+    final today = _now();
+    if (sees(today)) return today;
+    return dates.firstWhere((d) => d.weekday == current.weekday,
+        orElse: () => dates.first);
   }
 
   /// Vuelve a pedir el rango actual (reintento o tras un cambio externo).
@@ -394,14 +429,20 @@ class AppointmentsController extends GetxController {
     appointments.sort((a, b) => a.startInstant.compareTo(b.startInstant));
   }
 
-  /// Tras crear una cita: se muestra su día.
+  /// Tras crear una cita: queda a la vista al momento, sin esperar a volver
+  /// a leer la agenda. En Día y Semana se conserva la vista si la cita cae
+  /// en ella; si no (o en Mes, donde solo hay contadores), se abre su día.
   void focusOn(AppointmentEntity created) {
-    if (currentView.value == CalendarView.day &&
-        (_range?.contains(created.startInstant) ?? false)) {
-      applyChange(created);
-      return;
+    final inSight = currentView.value != CalendarView.month &&
+        (_range?.contains(created.startInstant) ?? false);
+    if (inSight) {
+      selectedDate.value = created.startTime;
+      navigation.value++;
+    } else {
+      showDay(created.startTime);
     }
-    showDay(created.startTime);
+    _focusTime = created.startTime;
+    applyChange(created);
   }
 
   /// ¿Se puede abrir el formulario de una cita nueva? Si el plan ya no

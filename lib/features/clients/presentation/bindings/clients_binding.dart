@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:login_signup/features/clients/domain/usecases/create_client_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/request_consent_link_usecase.dart';
 import 'package:login_signup/features/clients/presentation/controllers/clients_controller.dart';
+import 'package:login_signup/features/clients/presentation/controllers/contact_file.dart';
 import 'package:login_signup/features/clients/presentation/controllers/device_contacts.dart';
 import 'package:login_signup/features/clients/presentation/controllers/device_contacts_search.dart';
 import 'package:login_signup/features/clients/presentation/controllers/edit_client_controller.dart';
@@ -22,6 +23,7 @@ class ClientsBinding extends Bindings {
           // pantalla quedaba en gris en todas las plataformas.
           createClientUseCase: Get.find<CreateClientUseCase>(),
           contacts: DeviceContactsSearch.device(),
+          readContactFile: deviceContactFileReader,
         ));
   }
 }

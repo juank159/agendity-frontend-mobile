@@ -31,10 +31,12 @@ DeviceContactsMode get deviceContactsMode {
   };
 }
 
-/// `true` si ya hay permiso para leer los contactos. No lo pide.
+/// `true` si ya hay permiso para leer los contactos, todos o los que el
+/// usuario eligió compartir (iOS 18). No lo pide.
 Future<bool> hasDeviceContactsPermission() async {
   if (deviceContactsMode != DeviceContactsMode.list) return false;
-  return Permission.contacts.isGranted;
+  final status = await Permission.contacts.status;
+  return status.isGranted || status.isLimited;
 }
 
 /// Contactos del teléfono con al menos un número, como clientes sin `id`

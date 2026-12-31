@@ -12,6 +12,7 @@ import 'package:login_signup/features/clients/domain/usecases/import_clients_use
 import 'package:login_signup/shared/controllers/sync_controller.dart';
 import 'package:login_signup/shared/widgets/app_snackbar.dart';
 import 'client_access.dart';
+import 'contact_file.dart';
 import 'device_contacts_search.dart';
 
 /// Lee los contactos del dispositivo como clientes sin `id`. `null` si el
@@ -47,16 +48,21 @@ class ClientsController extends GetxController {
   /// Búsqueda en vivo en los contactos del teléfono (sin importarlos).
   final DeviceContactsSearch contacts;
 
+  /// Abre un archivo de contactos; `null` donde no se ofrece.
+  final ContactFileReader? _readFile;
+
   ClientsController({
     required GetClientsPageUseCase getClientsPageUseCase,
     required ImportClientsUseCase importClientsUseCase,
     required DeviceContactsReader readDeviceContacts,
     CreateClientUseCase? createClientUseCase,
     DeviceContactsSearch? contacts,
+    ContactFileReader? readContactFile,
   })  : _getPage = getClientsPageUseCase,
         _importClients = importClientsUseCase,
         _readContacts = readDeviceContacts,
         _createClient = createClientUseCase,
+        _readFile = readContactFile,
         contacts = createClientUseCase == null
             ? DeviceContactsSearch.none()
             : (contacts ?? DeviceContactsSearch.none());
@@ -111,11 +117,38 @@ class ClientsController extends GetxController {
   /// Web: el usuario elige contactos en el selector del sistema y se agregan.
   Future<ClientImportResult?> pickAndImportContacts() async {
     if (isImporting.value) return null;
-    final picked = await contacts.pick(multiple: true);
-    if (picked.isEmpty) return null;
+    return importSelected(await contacts.pick(multiple: true));
+  }
+
+  bool get canImportFile => _readFile != null;
+
+  /// Web: contactos de un archivo `.vcf`. `null` si se canceló o no se pudo
+  /// leer (ya avisado); un archivo sin contactos también avisa.
+  Future<List<ClientEntity>?> readContactFile() async {
+    final read = _readFile;
+    if (read == null) return null;
+    try {
+      final contacts = await read();
+      if (contacts != null && contacts.isEmpty) {
+        AppSnackbar.warning(
+            'Ese archivo no trae contactos con teléfono. Debe ser el .vcf '
+            'que exporta la app Contactos.',
+            title: 'Sin contactos');
+      }
+      return contacts;
+    } catch (_) {
+      AppSnackbar.error('No se pudo leer el archivo.');
+      return null;
+    }
+  }
+
+  /// Agrega como clientes los contactos elegidos.
+  Future<ClientImportResult?> importSelected(
+      List<ClientEntity> selected) async {
+    if (selected.isEmpty || isImporting.value) return null;
     isImporting.value = true;
     try {
-      final result = await _importClients(picked);
+      final result = await _importClients(selected);
       return await result.fold(
         (failure) async {
           await ClientAccess.show(failure);

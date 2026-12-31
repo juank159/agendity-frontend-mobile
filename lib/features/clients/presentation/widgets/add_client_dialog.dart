@@ -4,6 +4,7 @@ import 'package:login_signup/core/config/theme_config.dart';
 import 'package:login_signup/shared/widgets/app_sheet.dart';
 import '../controllers/clients_controller.dart';
 import 'client_import_summary.dart';
+import 'contact_file_import.dart';
 
 /// Opciones para agregar clientes (hoja de la guía): crear uno o traerlos de
 /// los contactos del teléfono (según lo que permita el dispositivo).
@@ -49,6 +50,18 @@ abstract final class AddClientDialog {
                     onTap: () {
                       Navigator.of(sheetContext).pop();
                       pickContacts(controller);
+                    },
+                  ),
+                ],
+                if (controller.canImportFile) ...[
+                  const SizedBox(height: 8),
+                  _AddOption(
+                    icon: Icons.upload_file_rounded,
+                    title: 'Importar archivo de contactos',
+                    subtitle: 'El .vcf que exporta tu teléfono',
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      ContactFileImport.start(context, controller);
                     },
                   ),
                 ],

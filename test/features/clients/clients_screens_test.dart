@@ -27,6 +27,7 @@ import 'package:login_signup/features/clients/domain/usecases/import_clients_use
 import 'package:login_signup/features/clients/domain/usecases/update_client_usecase.dart';
 import 'package:login_signup/features/clients/domain/usecases/upload_client_image_usecase.dart';
 import 'package:login_signup/features/clients/presentation/bindings/clients_binding.dart';
+import 'package:login_signup/features/clients/presentation/controllers/contact_file.dart';
 import 'package:login_signup/features/clients/presentation/controllers/device_contacts.dart';
 import 'package:login_signup/features/clients/presentation/controllers/device_contacts_search.dart';
 import 'package:login_signup/features/clients/presentation/controllers/clients_controller.dart';
@@ -179,12 +180,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  ClientsController putListController({DeviceContactsReader? contacts}) =>
+  ClientsController putListController(
+          {DeviceContactsReader? contacts, ContactFileReader? file}) =>
       Get.put(ClientsController(
         getClientsPageUseCase: GetClientsPageUseCase(repo),
         importClientsUseCase: ImportClientsUseCase(repo),
         readDeviceContacts: contacts ?? () async => const [],
         createClientUseCase: CreateClientUseCase(repo),
+        readContactFile: file,
         contacts: DeviceContactsSearch(
           mode: DeviceContactsMode.list,
           hasPermission: () async => false,
@@ -283,6 +286,46 @@ void main() {
       repo.pageResult = Right(page([ana]));
       await tapText(tester, 'Reintentar');
       expect(find.text('Ana Pérez'), findsOneWidget);
+    });
+
+    testWidgets('archivo de contactos: solo se agregan los elegidos',
+        (tester) async {
+      signInAs('Owner');
+      repo.importResult =
+          const Right(ClientImportResult(requested: 1, imported: 1));
+      putListController(
+        file: () async => const [
+          ClientEntity(name: 'Luis', phone: '3009998888'),
+          ClientEntity(name: 'Marta', lastname: 'Gómez', phone: '3101112222'),
+        ],
+      );
+      await pump(tester, const ClientsScreen());
+      await tester.tap(find.byTooltip('Agregar cliente'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Importar archivo de contactos');
+      await tapText(tester, 'Elegir archivo');
+
+      expect(find.text('2 contactos en el archivo'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, 'gomez');
+      await tester.pumpAndSettle();
+      expect(find.text('Luis'), findsNothing);
+      await tapText(tester, 'Marta Gómez');
+      await tapText(tester, 'Agregar 1 cliente');
+
+      expect(repo.importedBatches.single.single.phone, '3101112222');
+      expect(find.text('Contactos importados'), findsOneWidget);
+      await tapText(tester, 'Entendido');
+    });
+
+    testWidgets('en las apps instaladas no se ofrece el archivo',
+        (tester) async {
+      signInAs('Owner');
+      putListController();
+      await pump(tester, const ClientsScreen());
+      await tester.tap(find.byTooltip('Agregar cliente'));
+      await tester.pumpAndSettle();
+      expect(find.text('Importar archivo de contactos'), findsNothing);
+      expect(find.text('Importar todos mis contactos'), findsOneWidget);
     });
 
     testWidgets('import parcial: resumen con importados y rechazados',

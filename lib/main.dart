@@ -11,6 +11,7 @@ import 'package:login_signup/core/di/init_dependencies.dart';
 import 'package:login_signup/core/ops/ops_reporter.dart';
 import 'package:login_signup/core/session/session_repository.dart';
 import 'package:login_signup/core/routes/routes.dart';
+import 'package:login_signup/core/services/local_time_zone_messenger.dart';
 import 'package:login_signup/core/services/push_notification_service.dart';
 import 'package:login_signup/shared/controllers/session_controller.dart';
 import 'package:login_signup/shared/controllers/theme_controller.dart';
@@ -18,7 +19,7 @@ import 'package:login_signup/core/utils/app_logger.dart';
 
 Future<void> main() async {
   try {
-    WidgetsFlutterBinding.ensureInitialized();
+    AppBinding.ensureInitialized();
 
     // Firebase y avisos push de pagos Bre-B (D.11c). En la web no se espera:
     // bajar el SDK de Firebase retrasaría el primer cuadro y, sin conexión,

@@ -38,16 +38,23 @@ class AppointmentCalendar extends GetView<AppointmentsController> {
   /// Primera hora visible del día [selected] (entre [startHour] y
   /// [endHour], el rango de ese día): si es hoy (en la zona del negocio,
   /// D-15), una hora antes de "ahora", para que la tarde no quede fuera de
-  /// la vista al abrir la agenda; si no, el inicio de la vista.
+  /// la vista al abrir la agenda; si no, el inicio de la vista. Con [focus]
+  /// (la cita recién creada), una hora antes de ella.
   @visibleForTesting
   static DateTime initialDisplayDateFor(DateTime selected,
-      {int startHour = AppointmentCalendar.startHour, int endHour = 24}) {
+      {int startHour = AppointmentCalendar.startHour,
+      int endHour = 24,
+      DateTime? focus}) {
+    final last = endHour - 1 < startHour ? startHour : endHour - 1;
+    if (focus != null) {
+      return DateTime(focus.year, focus.month, focus.day,
+          (focus.hour - 1).clamp(startHour, last));
+    }
     final now = BusinessTimeZone.now();
     final isToday = selected.year == now.year &&
         selected.month == now.month &&
         selected.day == now.day;
     if (!isToday) return selected;
-    final last = endHour - 1 < startHour ? startHour : endHour - 1;
     final hour = (now.hour - 1).clamp(startHour, last);
     return DateTime(selected.year, selected.month, selected.day, hour);
   }
@@ -159,7 +166,9 @@ class AppointmentCalendar extends GetView<AppointmentsController> {
                     controller: calendar,
                     view: view,
                     initialDisplayDate: initialDisplayDateFor(selected,
-                        startHour: first, endHour: last),
+                        startHour: first,
+                        endHour: last,
+                        focus: controller.focusTime),
                     dataSource: AppointmentCalendarDataSource(visible),
                     onViewChanged: (details) => Future.microtask(
                         () => controller.onViewChanged(details)),

@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:timezone/data/latest_all.dart' as tz_data;
+// ignore: implementation_imports
+import 'package:timezone/src/tzdb.dart' show tzdbSerialize;
 import 'package:timezone/timezone.dart' as tz;
 
 /// Zona horaria del negocio (D-15) y conversiones entre instantes y horas de
@@ -40,6 +44,14 @@ abstract final class BusinessTimeZone {
     if (_initialized) return;
     tz_data.initializeTimeZones();
     _initialized = true;
+  }
+
+  /// La base de zonas completa en el formato del paquete `timezone` (el de
+  /// `latest_all.tzf`), sin leer ningún archivo.
+  static ByteData databaseBytes() {
+    ensureInitialized();
+    return ByteData.sublistView(
+        Uint8List.fromList(tzdbSerialize(tz.timeZoneDatabase)));
   }
 
   /// Zona IANA del negocio de la sesión.

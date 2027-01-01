@@ -29,12 +29,13 @@ abstract final class ClientRules {
   static bool isValidEmail(String email) => _email.hasMatch(email.trim());
 
   /// Nombre como se guarda ([clientName]), teléfono normalizado y opcionales
-  /// vacíos como `null` (un email vacío = sin email). Un contacto del teléfono
-  /// cuyo nombre era solo emojis queda con su apellido o su número.
+  /// vacíos como `null` (un email vacío = sin email). Si el nombre eran solo
+  /// emojis o signos, queda el apellido o el teléfono.
   static ClientEntity normalize(ClientEntity client) {
     var name = clientName(client.name);
     var lastname = clientName(client.lastname);
-    if (name.isEmpty && client.isFromDevice) {
+    if (name.isEmpty &&
+        (client.isFromDevice || client.name.trim().isNotEmpty)) {
       name = lastname.isEmpty ? normalizePhone(client.phone) : lastname;
       lastname = '';
     }

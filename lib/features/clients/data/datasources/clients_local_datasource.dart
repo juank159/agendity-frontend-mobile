@@ -70,6 +70,9 @@ class ClientsLocalDataSource {
     final rows = await (db.select(t)
           ..where((_) => where)
           ..orderBy([
+            // Al ordenar por nombre (A-Z o Z-A), los que no tienen van al final.
+            if (query.sortBy == ClientSortField.name)
+              (c) => OrderingTerm.desc(_hasLetters(c)),
             (c) => OrderingTerm(expression: _sortColumn(c, query.sortBy), mode: mode),
             (c) => OrderingTerm(expression: c.id, mode: mode),
           ])
@@ -87,6 +90,13 @@ class ClientsLocalDataSource {
       hasPrevPage: page > 1,
     );
   }
+
+  /// `hasLetters()` en SQL: latinas, griegas, cirílicas, árabes y asiáticas.
+  static Expression<bool> _hasLetters($LocalClientsTable c) =>
+      FunctionCallExpression('glob', [
+        const Constant('*[A-Za-zÀ-ɏ\u0370-\u1FFF\u3040-\uD7A3]*'),
+        c.name + c.lastname,
+      ]);
 
   static Expression<Object> _sortColumn(
           $LocalClientsTable c, ClientSortField field) =>

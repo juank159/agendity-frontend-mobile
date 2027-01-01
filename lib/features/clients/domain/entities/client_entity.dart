@@ -1,3 +1,5 @@
+import 'package:login_signup/core/utils/plain_text.dart';
+
 /// Cliente del negocio. Es único por teléfono dentro del negocio; el email es
 /// opcional (2.20).
 ///
@@ -65,8 +67,14 @@ class ClientEntity {
   /// Aceptó recibir WhatsApp automáticos.
   bool get hasWhatsappConsent => whatsappOptIn == true;
 
-  /// Nombre y apellido separados por un espacio.
-  String get fullName => lastname.isEmpty ? name : '$name $lastname';
+  static const withoutName = 'SIN NOMBRE';
+
+  /// Nombre y apellido separados por un espacio; [withoutName] si no tiene
+  /// ninguna letra (un contacto guardado solo con su número).
+  String get fullName {
+    final full = lastname.isEmpty ? name : '$name $lastname';
+    return full.isEmpty || hasLetters(full) ? full : withoutName;
+  }
 
   bool get hasEmail => email != null && email!.isNotEmpty;
 

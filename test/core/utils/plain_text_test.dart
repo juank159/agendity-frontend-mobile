@@ -32,6 +32,10 @@ void main() {
       'Jose\u0301 Nun\u0303ez': 'JOSE NU\u00d1EZ',
       '  Ana💅Sofi 👩🏽‍🦰❤️ 🇨🇴 1️⃣ ': 'ANA SOFI 1',
       'Argüello': 'ARGUELLO',
+      'Karla 2 ♡ ★': 'KARLA 2',
+      'Apto N° 5': 'APTO N° 5',
+      '.': '',
+      '♤': '',
       'Ольга Й': 'ОЛЬГА Й',
       "D'Angelo #2 * .": "D'ANGELO #2 * .",
     };
@@ -42,10 +46,12 @@ void main() {
     final client = ClientRules.normalize(const ClientEntity(
         name: '💅', lastname: '', phone: '300 123 4567', isFromDevice: true));
     expect(client.name, '3001234567');
+    expect(client.fullName, 'SIN NOMBRE');
   });
 
   test('en los mensajes al cliente no va en mayúsculas', () {
     expect(friendlyName('MARIA DE LOS ANGELES'), 'Maria de los Angeles');
     expect(friendlyName('ÑAÑEZ'), 'Ñañez');
+    expect(friendlyName('+57 313 4502570'), '');
   });
 }

@@ -362,7 +362,7 @@ void main() {
       expect(
           find.textContaining('Luis: Teléfono ya registrado'), findsOneWidget);
       expect(
-          find.textContaining('Corto: El teléfono debe tener'), findsOneWidget);
+          find.textContaining('CORTO: El teléfono debe tener'), findsOneWidget);
       await tapText(tester, 'Entendido');
     });
   });

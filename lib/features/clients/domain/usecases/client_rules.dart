@@ -28,12 +28,20 @@ abstract final class ClientRules {
 
   static bool isValidEmail(String email) => _email.hasMatch(email.trim());
 
-  /// Textos sin espacios sobrantes ni letras de adorno ([plainText]), teléfono normalizado y opcionales vacíos
-  /// como `null` (un email vacío = sin email).
-  static ClientEntity normalize(ClientEntity client) => ClientEntity(
+  /// Nombre como se guarda ([clientName]), teléfono normalizado y opcionales
+  /// vacíos como `null` (un email vacío = sin email). Un contacto del teléfono
+  /// cuyo nombre era solo emojis queda con su apellido o su número.
+  static ClientEntity normalize(ClientEntity client) {
+    var name = clientName(client.name);
+    var lastname = clientName(client.lastname);
+    if (name.isEmpty && client.isFromDevice) {
+      name = lastname.isEmpty ? normalizePhone(client.phone) : lastname;
+      lastname = '';
+    }
+    return ClientEntity(
         id: client.id,
-        name: plainText(client.name).trim(),
-        lastname: plainText(client.lastname).trim(),
+        name: name,
+        lastname: lastname,
         email: _optional(client.email),
         phone: normalizePhone(client.phone),
         image: _optional(client.image),
@@ -51,6 +59,7 @@ abstract final class ClientRules {
         whatsappOptInAt: client.whatsappOptInAt,
         whatsappOptOutAt: client.whatsappOptOutAt,
       );
+  }
 
   /// Problemas de un cliente ya normalizado; vacío si es válido.
   static List<String> check(ClientEntity client) => [

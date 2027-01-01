@@ -86,7 +86,7 @@ class EditClientController extends ClientFormController {
           {required String clientName,
           required String businessName,
           required String link}) =>
-      'Hola $clientName, $businessName quiere enviarte recordatorios de tus '
+      '${clientName.isEmpty ? 'Hola' : 'Hola $clientName'}, $businessName quiere enviarte recordatorios de tus '
       'citas por WhatsApp. Si estás de acuerdo, acepta aquí: $link';
 
   /// Pide el link de consentimiento y abre WhatsApp con el mensaje

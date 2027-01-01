@@ -125,6 +125,28 @@ void main() {
       expect(adapter.requests, isEmpty);
     });
 
+    test('por nombre: los que no tienen van al final, en los dos sentidos',
+        () async {
+      await seed([
+        for (final (i, name) in ['+573000000011', 'ÑATO', 'BETO', '.'].indexed)
+          {
+            ...backendClient(id: 'o$i', name: name, phone: '31000000$i'),
+            'lastname': '',
+          },
+      ]);
+      Future<List<String>> names(SortDirection direction) async => rightOf(
+              await repository.getClients(ClientsQuery(
+                  search: '310000', sortBy: ClientSortField.name,
+                  direction: direction)))
+          .items
+          .map((c) => c.fullName)
+          .toList();
+      expect(await names(SortDirection.asc),
+          ['BETO', 'ÑATO', 'SIN NOMBRE', 'SIN NOMBRE']);
+      expect(await names(SortDirection.desc),
+          ['ÑATO', 'BETO', 'SIN NOMBRE', 'SIN NOMBRE']);
+    });
+
     test('búsqueda con tildes y ñ: encuentra el nombre guardado en mayúsculas',
         () async {
       await seed([

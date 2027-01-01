@@ -33,8 +33,12 @@ abstract final class VCardParser {
       }
     }
     return found
-      ..sort((a, b) =>
-          a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
+      ..sort((a, b) {
+        // Los que no tienen nombre, al final.
+        final named = hasLetters(a.name);
+        if (named != hasLetters(b.name)) return named ? -1 : 1;
+        return a.fullName.compareTo(b.fullName);
+      });
   }
 
   static String _decode(List<int> bytes) {
@@ -225,7 +229,7 @@ class _Card {
     if (name.isEmpty) {
       name = [lastname, _fullName, _company, phone]
           .map(clientName)
-          .firstWhere((option) => option.isNotEmpty);
+          .firstWhere((option) => option.isNotEmpty, orElse: () => phone);
       lastname = '';
     }
     return ClientEntity(

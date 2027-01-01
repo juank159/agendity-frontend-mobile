@@ -62,24 +62,37 @@ const _composed = {
 };
 
 /// Nombre de un cliente tal como se guarda: EN MAYÚSCULAS, sin tildes (la Ñ se
-/// conserva), sin emojis ni letras de adorno. El servidor aplica la misma regla
+/// conserva), sin emojis, símbolos (♡ ♤) ni letras de adorno. El servidor aplica la misma regla
 /// (`client-name.decorator.ts`).
-String clientName(String text) => plainText(text)
-    .replaceAll(_emoji, ' ')
-    .toUpperCase()
-    .replaceAllMapped(_latinMarks, (m) => m[1]!)
-    .split('')
-    .map((char) {
-      final i = _accented.indexOf(char);
-      return i < 0 ? char : _unaccented[i];
-    })
-    .join()
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
+///
+/// Vacío si no queda ninguna letra ni número (`.`, `♤`).
+String clientName(String text) {
+  final name = plainText(text)
+        .replaceAll(_emoji, ' ')
+        .toUpperCase()
+        .replaceAllMapped(_latinMarks, (m) => m[1]!)
+        .split('')
+        .map((char) {
+          final i = _accented.indexOf(char);
+          return i < 0 ? char : _unaccented[i];
+        })
+        .join()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  return _letterOrDigit.hasMatch(name) ? name : '';
+}
+
+/// `false` si en vez de un nombre hay solo signos o un teléfono.
+bool hasLetters(String name) => _letter.hasMatch(name);
+
+final _letter = RegExp(r'\p{L}', unicode: true);
+final _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
 /// El nombre guardado en mayúsculas, para los mensajes que lee el cliente:
 /// `MARIA DE LOS ANGELES` → `Maria de los Angeles`.
+/// Vacío si no tiene letras ([hasLetters]).
 String friendlyName(String name) {
+  if (!hasLetters(name)) return '';
   if (name != name.toUpperCase()) return name;
   const linkers = {'de', 'del', 'la', 'las', 'los', 'y'};
   final words = name.toLowerCase().split(' ');
@@ -92,9 +105,9 @@ String friendlyName(String name) {
   ].join(' ');
 }
 
-/// Emojis, con lo que los acompaña: tono de piel, banderas, uniones.
+/// Emojis y símbolos (menos el ° de `N°`), con lo que los acompaña: tono de piel, banderas, uniones.
 final _emoji = RegExp(
-    r'[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}'
+    r'(?!°)[\p{So}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}'
     r'\u200D\u20E3\uFE0E\uFE0F\u{E0020}-\u{E007F}]',
     unicode: true);
 

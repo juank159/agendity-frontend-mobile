@@ -18,7 +18,9 @@ class SplashView extends StatefulWidget {
 
 class _SplashViewState extends State<SplashView>
     with SingleTickerProviderStateMixin {
-  static const _minimumDuration = Duration(seconds: 2);
+  /// Lo justo para que la marca no sea un parpadeo; si restaurar la sesión
+  /// tarda más, se espera a eso.
+  static const _minimumDuration = Duration(milliseconds: 600);
 
   late final AnimationController _shine = AnimationController(
     vsync: this,

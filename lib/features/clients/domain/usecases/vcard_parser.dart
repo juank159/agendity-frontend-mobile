@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:login_signup/core/utils/plain_text.dart';
 import 'package:login_signup/features/clients/domain/entities/client_entity.dart';
 
 /// Lee un archivo de contactos (`.vcf`, vCard 2.1, 3.0 y 4.0): el que exportan
@@ -227,8 +228,8 @@ class _Card {
       lastname = '';
     }
     return ClientEntity(
-      name: name,
-      lastname: lastname,
+      name: plainText(name),
+      lastname: plainText(lastname),
       email: _email,
       phone: phone,
       isFromDevice: true,

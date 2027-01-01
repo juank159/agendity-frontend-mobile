@@ -335,7 +335,7 @@ void main() {
     late _Payments payments;
     late _Stats stats;
 
-    AgendaSummaryController summary({RxList<AppointmentEntity>? changes}) =>
+    AgendaSummaryController summary({RxInt? changes}) =>
         AgendaSummaryController(
           getAppointmentsUseCase: GetAppointmentsUseCase(repo),
           getAppointmentBalanceUseCase: GetAppointmentBalanceUseCase(payments),
@@ -396,18 +396,51 @@ void main() {
       expect(c.summary.value.appointments, 3);
     });
 
-    test('se recalcula cuando cambia la lista de la agenda', () async {
-      final changes = <AppointmentEntity>[].obs;
+    test('se recalcula cuando cambian las citas', () async {
+      final changes = 0.obs;
       final c = summary(changes: changes)..onInit();
       await pumpEventQueue();
       expect(c.summary.value.appointments, 3);
 
       repo.result = [appointment('solo')];
-      changes.add(appointment('solo'));
+      changes.value++;
       await pumpEventQueue();
       expect(c.summary.value,
           const AgendaSummary(appointments: 1, toCollect: 30000, income: 0));
       c.onClose();
+    });
+
+    test('varios avisos seguidos: una sola consulta más al servidor', () async {
+      signInAs('Owner');
+      final changes = 0.obs;
+      final c = summary(changes: changes)..onInit();
+      changes.value++;
+      changes.value++;
+      changes.value++;
+      await pumpEventQueue();
+      expect(stats.ranges, hasLength(2));
+      expect(c.summary.value.income, 25000);
+      c.onClose();
+    });
+
+    test('moverse por la agenda no avisa; crear, editar o recargar, sí',
+        () async {
+      final agenda = AppointmentsController(
+        getAppointmentsUseCase: GetAppointmentsUseCase(repo),
+        checkSubscriptionLimitsUseCase:
+            CheckSubscriptionLimitsUseCase(_SubscriptionRepo()),
+        now: () => DateTime(2030, 1, 7, 8, 30),
+      );
+      await agenda.changeView(CalendarView.week);
+      await agenda.changeView(CalendarView.month);
+      await agenda.showDay(DateTime(2030, 1, 9));
+      expect(agenda.dataRevision.value, 0);
+
+      agenda.focusOn(appointment('nueva', start: DateTime(2030, 1, 9, 10)));
+      expect(agenda.dataRevision.value, 1);
+      await pumpEventQueue();
+      await agenda.reload();
+      expect(agenda.dataRevision.value, 2);
     });
 
     test('saludo con el primer nombre; "Ingresos hoy" solo del Owner', () {

@@ -136,6 +136,29 @@ void main() {
     });
   });
 
+  test('escondida no sincroniza sola, salvo que haya algo por subir', () async {
+    final quick = SyncEngine(
+        databases: databases,
+        api: server,
+        handlers: [ClientsSyncHandler(local)],
+        interval: const Duration(milliseconds: 20));
+    final controller = SyncController(quick)..onInit();
+    controller.didChangeAppLifecycleState(AppLifecycleState.hidden);
+    quick.start();
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(quick.current.lastSyncedAt, isNull);
+
+    await createClient('Ana', '3001112233');
+    await quick.refreshCounts();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(server.clients, hasLength(1));
+
+    controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    expect(quick.inBackground, isFalse);
+    controller.onClose();
+    await quick.dispose();
+  });
+
   group('SyncEntryText', () {
     OutboxEntry entry(String type,
             {OutboxStatus status = OutboxStatus.rejected,

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:login_signup/core/sync/outbox_store.dart';
 import 'package:login_signup/core/routes/routes.dart';
 import 'package:login_signup/core/sync/sync_engine.dart';
+import 'package:login_signup/core/utils/business_time_zone.dart';
 import 'package:login_signup/shared/widgets/app_snackbar.dart';
 import 'package:login_signup/shared/widgets/sync_entry_text.dart';
 
@@ -44,11 +45,16 @@ class SyncController extends GetxController with WidgetsBindingObserver {
   /// `mutation_id` de las que requieren atención y ya se avisaron.
   final Set<String> _announced = {};
 
-  /// `lastSyncedAt` al terminar la pasada anterior (7.05c). Se compara con
-  /// esto y no con el evento previo: el motor emite el `lastSyncedAt` nuevo
-  /// **antes** del evento que cierra la pasada (`syncing: false`), así que
-  /// contra el previo nunca cambiaba y las pantallas no se recargaban.
-  DateTime? _syncedAtLastFinish;
+  /// `dataRevision` al terminar la pasada anterior (7.05c). Se compara con
+  /// esto y no con el evento previo: el motor emite la nueva **antes** del
+  /// evento que cierra la pasada (`syncing: false`), así que contra el previo
+  /// nunca cambiaba y las pantallas no se recargaban. Una pasada sin nada
+  /// nuevo (cada 2 minutos) no recarga ninguna pantalla.
+  int _revisionLastFinish = 0;
+
+  /// Día del negocio de la última recarga: al pasar la medianoche cambia lo
+  /// que es "hoy" aunque no llegue ningún dato.
+  DateTime _dayLastFinish = BusinessTimeZone.today();
 
   int get pending => status.value.pending;
   int get needsAttention => status.value.needsAttention;
@@ -72,7 +78,7 @@ class SyncController extends GetxController with WidgetsBindingObserver {
   void onInit() {
     super.onInit();
     status.value = _engine.current;
-    _syncedAtLastFinish = _engine.current.lastSyncedAt;
+    _revisionLastFinish = _engine.current.dataRevision;
     _subscription = _engine.status.listen(_onStatus);
     WidgetsBinding.instance.addObserver(this);
   }
@@ -89,9 +95,12 @@ class SyncController extends GetxController with WidgetsBindingObserver {
     status.value = next;
     final finished = previous.syncing && !next.syncing;
     if (finished) {
-      // Pasada correcta (subida + bajada): los datos locales pudieron cambiar.
-      if (next.lastSyncedAt != _syncedAtLastFinish) dataVersion.value++;
-      _syncedAtLastFinish = next.lastSyncedAt;
+      final today = BusinessTimeZone.today();
+      if (next.dataRevision != _revisionLastFinish || today != _dayLastFinish) {
+        dataVersion.value++;
+      }
+      _revisionLastFinish = next.dataRevision;
+      _dayLastFinish = today;
     }
     if (finished || next.needsAttention != previous.needsAttention) {
       unawaited(loadEntries());
@@ -100,6 +109,10 @@ class SyncController extends GetxController with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // `inactive` = se ve pero sin foco (otra ventana encima): sigue igual.
+    _engine.inBackground = state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached;
     if (state == AppLifecycleState.resumed) {
       _engine.requestSync(immediate: true);
     }

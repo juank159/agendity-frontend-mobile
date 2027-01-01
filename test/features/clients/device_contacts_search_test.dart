@@ -55,7 +55,7 @@ void main() {
     await contacts.loadIfAllowed();
     expect(contacts.matches('MARIA', const []).single.phone, '+573001234567');
     expect(contacts.matches('gomez', const []), hasLength(1));
-    expect(contacts.matches('320 777', const []).single.name, 'Ana');
+    expect(contacts.matches('320 777', const []).single.name, 'ANA');
     expect(contacts.matches('', const []), isEmpty);
     expect(contacts.matches('zzz', const []), isEmpty);
   });
@@ -65,7 +65,7 @@ void main() {
     await contacts.loadIfAllowed();
     expect(contacts.matches('mario', const []), hasLength(1));
     const known = [ClientEntity(id: '1', name: 'Mari', phone: '3001234567')];
-    expect(contacts.matches('mar', known).map((c) => c.name), ['Mario']);
+    expect(contacts.matches('mar', known).map((c) => c.name), ['MARIO']);
   });
 
   test('en computador no hay contactos', () async {

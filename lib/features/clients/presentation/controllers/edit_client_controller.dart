@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:login_signup/core/utils/plain_text.dart';
 import 'package:login_signup/core/config/env_config.dart';
 import 'package:login_signup/core/errors/failures.dart';
 import 'package:login_signup/core/usecases/usecase.dart';
@@ -119,7 +120,7 @@ class EditClientController extends ClientFormController {
       }
       final url = link.url ?? publicWebUrl(_apiUrl(), link.path);
       final text = consentMessage(
-        clientName: current.name,
+        clientName: friendlyName(current.name),
         businessName: await _businessName(),
         link: url,
       );

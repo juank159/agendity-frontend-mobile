@@ -25,8 +25,20 @@ String _plain(int code) {
   if (code >= 0xFF01 && code <= 0xFF5E) {
     return String.fromCharCode(code - 0xFEE0);
   }
+  // Letras en círculo o cuadro: Ⓐ ⓐ 🄰 🅐 🅰.
+  if (code >= 0x24B6 && code <= 0x24E9) {
+    return String.fromCharCode(0x41 + (code - 0x24B6) % 26);
+  }
+  if (code >= 0x1F130 && code <= 0x1F189 && (code - 0x1F130) % 32 < 26) {
+    return String.fromCharCode(0x41 + (code - 0x1F130) % 32);
+  }
+  final small = _smallCaps.indexOf(String.fromCharCode(code));
+  if (small >= 0) return _smallCapsPlain[small];
   return _letterlike[code] ?? String.fromCharCode(code);
 }
+
+const _smallCaps = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ';
+const _smallCapsPlain = 'ABCDEFGHIJKLMNOPRSTUVWYZ';
 
 /// Las que faltan en los alfabetos matemáticos porque ya existían.
 const _letterlike = {
@@ -48,3 +60,52 @@ const _composed = {
   'O\u0301': 'Ó', 'U\u0301': 'Ú', 'n\u0303': 'ñ', 'N\u0303': 'Ñ',
   'u\u0308': 'ü', 'U\u0308': 'Ü',
 };
+
+/// Nombre de un cliente tal como se guarda: EN MAYÚSCULAS, sin tildes (la Ñ se
+/// conserva), sin emojis ni letras de adorno. El servidor aplica la misma regla
+/// (`client-name.decorator.ts`).
+String clientName(String text) => plainText(text)
+    .replaceAll(_emoji, ' ')
+    .toUpperCase()
+    .replaceAllMapped(_latinMarks, (m) => m[1]!)
+    .split('')
+    .map((char) {
+      final i = _accented.indexOf(char);
+      return i < 0 ? char : _unaccented[i];
+    })
+    .join()
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+/// El nombre guardado en mayúsculas, para los mensajes que lee el cliente:
+/// `MARIA DE LOS ANGELES` → `Maria de los Angeles`.
+String friendlyName(String name) {
+  if (name != name.toUpperCase()) return name;
+  const linkers = {'de', 'del', 'la', 'las', 'los', 'y'};
+  final words = name.toLowerCase().split(' ');
+  return [
+    for (final (i, word) in words.indexed)
+      i > 0 && linkers.contains(word)
+          ? word
+          : word.replaceAllMapped(RegExp(r"(^|[-'.])(\p{L})", unicode: true),
+              (m) => m[0]!.toUpperCase()),
+  ].join(' ');
+}
+
+/// Emojis, con lo que los acompaña: tono de piel, banderas, uniones.
+final _emoji = RegExp(
+    r'[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}'
+    r'\u200D\u20E3\uFE0E\uFE0F\u{E0020}-\u{E007F}]',
+    unicode: true);
+
+/// Tildes sueltas detrás de una letra latina.
+final _latinMarks = RegExp(r'(\p{Script=Latin})\p{M}+', unicode: true);
+
+const _accented =
+    'ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜÝĀĂĄĆĈĊČĎĒĔĖĘĚĜĞĠĢĤĨĪĬĮİĴĶĹĻĽŃŅŇŌŎŐŔ'
+    'ŖŘŚŜŞŠŢŤŨŪŬŮŰŲŴŶŸŹŻŽƠƯǍǏǑǓǕǗǙǛǞǠǦǨǪǬǴǸǺȀȂȄȆȈȊȌȎȐȒȔȖȘȚȞȦȨȪȬȮȰ'
+    'Ȳ';
+const _unaccented =
+    'AAAAAACEEEEIIIIOOOOOUUUUYAAACCCCDEEEEEGGGGHIIIIIJKLLLNNNOOOR'
+    'RRSSSSTTUUUUUUWYYZZZOUAIOUUUUUAAGKOOGNAAAEEIIOORRUUSTHAEOOOO'
+    'Y';

@@ -220,16 +220,17 @@ class _Card {
   ClientEntity? toClient() {
     final phone = _phone;
     if (phone == null) return null;
-    var name = [_part(1), _part(2)].where((p) => p.isNotEmpty).join(' ');
-    var lastname = _part(0);
+    var name = clientName('${_part(1)} ${_part(2)}');
+    var lastname = clientName(_part(0));
     if (name.isEmpty) {
       name = [lastname, _fullName, _company, phone]
+          .map(clientName)
           .firstWhere((option) => option.isNotEmpty);
       lastname = '';
     }
     return ClientEntity(
-      name: plainText(name),
-      lastname: plainText(lastname),
+      name: name,
+      lastname: lastname,
       email: _email,
       phone: phone,
       isFromDevice: true,

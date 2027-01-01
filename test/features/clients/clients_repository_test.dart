@@ -125,6 +125,24 @@ void main() {
       expect(adapter.requests, isEmpty);
     });
 
+    test('búsqueda con tildes y ñ: encuentra el nombre guardado en mayúsculas',
+        () async {
+      await seed([
+        {
+          ...backendClient(id: 'n1', name: 'MARIA', phone: '3000000009'),
+          'lastname': 'PEÑA',
+        },
+      ]);
+      for (final text in ['maría', 'María Peña', 'peña', 'PEÑA', 'maria p']) {
+        final page =
+            rightOf(await repository.getClients(ClientsQuery(search: text)));
+        expect(page.items.map((c) => c.id), ['n1'], reason: text);
+      }
+      final none =
+          rightOf(await repository.getClients(const ClientsQuery(search: '💅')));
+      expect(none.items, isEmpty);
+    });
+
     test('búsqueda en nombre, email y teléfono (sin mayúsculas)', () async {
       Future<List<String?>> search(String text) async =>
           rightOf(await repository.getClients(ClientsQuery(search: text)))
@@ -195,7 +213,7 @@ void main() {
         () async {
       final created = rightOf(await CreateClientUseCase(repository)(newClient));
       expect(created.id, startsWith('0192d000'));
-      expect(created.name, 'Ana');
+      expect(created.name, 'ANA');
       expect(created.phone, '+573001234567');
       expect(created.email, isNull);
       expect(created.createdAt, isNotNull);
@@ -209,7 +227,7 @@ void main() {
       expect(entry.clientTime, '2026-10-31T15:00:00.000Z');
       expect(writes, 1, reason: 'avisa al motor');
       expect(adapter.requests, isEmpty, reason: 'nada va a la red');
-      expect(rightOf(await repository.getClientById(created.id!)).name, 'Ana');
+      expect(rightOf(await repository.getClientById(created.id!)).name, 'ANA');
     });
 
     test('teléfono o email repetidos en local → failures de duplicado',
@@ -242,10 +260,10 @@ void main() {
       final current = rightOf(await repository.getClientById('c1'));
       final edited = rightOf(await UpdateClientUseCase(repository)(
           current.copyWith(name: 'Ana María', notes: 'VIP')));
-      expect(edited.name, 'Ana María');
+      expect(edited.name, 'ANA MARIA');
       final entry = (await OutboxStore.all(db)).single;
       expect(entry.type, 'client.update');
-      expect(entry.payload, {'name': 'Ana María', 'notes': 'VIP'});
+      expect(entry.payload, {'name': 'ANA MARIA', 'lastname': 'PEREZ', 'notes': 'VIP'});
 
       rightOf(await repository.updateClient(edited));
       expect((await OutboxStore.all(db)).length, 1);
@@ -338,7 +356,11 @@ void main() {
     test('baja: solo cuando cambia de true a false (con fecha local)',
         () async {
       await seed([
-        {...backendClient(id: 'c1', phone: '3000000001'), 'whatsapp_opt_in': true}
+        {
+          ...backendClient(id: 'c1', name: 'ANA', phone: '3000000001'),
+          'lastname': 'PEREZ',
+          'whatsapp_opt_in': true,
+        }
       ]);
       final current = rightOf(await repository.getClientById('c1'));
       final updated = rightOf(await UpdateClientUseCase(repository)(

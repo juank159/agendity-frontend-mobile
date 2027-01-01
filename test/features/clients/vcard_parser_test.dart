@@ -18,26 +18,26 @@ void main() {
         'ORG:Taller El Sol;\r\nTEL;type=IPHONE:3105550000\r\nEND:VCARD\r\n'
         'BEGIN:VCARD\r\nVERSION:3.0\r\nN:Sin;Teléfono;;;\r\nEND:VCARD\r\n');
     expect(contacts, hasLength(2));
-    expect(contacts.first.name, 'Ana María');
-    expect(contacts.first.lastname, 'Pérez');
+    expect(contacts.first.name, 'ANA MARIA');
+    expect(contacts.first.lastname, 'PEREZ');
     expect(contacts.first.phone, '+57 300 123 4567');
     expect(contacts.first.email, 'ana@mail.com');
     expect(contacts.first.isFromDevice, isTrue);
-    expect(contacts.last.fullName, 'Taller El Sol');
+    expect(contacts.last.fullName, 'TALLER EL SOL');
   });
 
   test('Android antiguo (2.1): quoted-printable partido en dos líneas', () {
     final contacts = VCardParser.parse('BEGIN:VCARD\nVERSION:2.1\n'
         'N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:G=C3=B3mez;Mar=\n=C3=ADa;;;\n'
         'TEL;CELL:300-123-4567\nEND:VCARD\n');
-    expect(contacts.single.fullName, 'María Gómez');
+    expect(contacts.single.fullName, 'MARIA GOMEZ');
   });
 
   test('versión 4.0: teléfono como tel: y comas escapadas', () {
     final contacts = VCardParser.parse('BEGIN:VCARD\nVERSION:4.0\n'
         r'N:Ruiz\, hijo;Luis;;;'
         '\nTEL;VALUE=uri;TYPE="voice,cell":tel:+573109998877;ext=1\nEND:VCARD');
-    expect(contacts.single.lastname, 'Ruiz, hijo');
+    expect(contacts.single.lastname, 'RUIZ, HIJO');
     expect(contacts.single.phone, '+573109998877');
   });
 
@@ -47,16 +47,16 @@ void main() {
     final contacts = VCardParser.parse(card('Zoe', '3001112233') +
         card('Ana', '3004445566') +
         card('Zoe 2', '+57 300 111 2233'));
-    expect(contacts.map((c) => c.name), ['Ana', 'Zoe']);
+    expect(contacts.map((c) => c.name), ['ANA', 'ZOE']);
   });
 
   test('otras codificaciones y archivos que no son de contactos', () {
     const card = 'BEGIN:VCARD\nN:;Iván;;;\nTEL:3001112233\nEND:VCARD';
-    expect(VCardParser.parseBytes(latin1.encode(card)).single.name, 'Iván');
+    expect(VCardParser.parseBytes(latin1.encode(card)).single.name, 'IVAN');
     expect(VCardParser.parseBytes([0xEF, 0xBB, 0xBF, ...utf8.encode(card)]),
         hasLength(1));
     expect(VCardParser.parseBytes([0xFF, 0xFE, for (final c in card.codeUnits) ...[c & 0xFF, c >> 8]])
-        .single.name, 'Iván');
+        .single.name, 'IVAN');
     expect(VCardParser.parse(''), isEmpty);
     expect(VCardParser.parse('nombre,telefono\nAna,300'), isEmpty);
     expect(VCardParser.parse('BEGIN:VCARD\nTEL:3001112233'), isEmpty);

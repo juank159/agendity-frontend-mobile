@@ -3,6 +3,7 @@ import 'package:login_signup/core/database/app_database.dart';
 import 'package:login_signup/core/sync/outbox_store.dart';
 import 'package:login_signup/core/utils/date_codec.dart';
 import 'package:login_signup/core/utils/json_read.dart';
+import 'package:login_signup/core/utils/plain_text.dart';
 import 'package:login_signup/features/clients/domain/entities/client_entity.dart';
 import 'package:login_signup/features/clients/domain/entities/clients_query.dart';
 import 'package:login_signup/features/clients/domain/entities/paginated_list.dart';
@@ -30,7 +31,11 @@ class ClientsLocalDataSource {
               like(t.phone) |
               (t.name + const Constant(' ') + t.lastname)
                   .lower()
-                  .like(pattern, escapeChar: r'\'));
+                  .like(pattern, escapeChar: r'\') |
+              // Los nombres se guardan con `clientName()`: "peña" → "PEÑA".
+              (t.name + const Constant(' ') + t.lastname).like(
+                  '%${_escape(clientName(search))}%', escapeChar: r'\') &
+                  Constant(clientName(search).isNotEmpty));
     }
     switch (query.status) {
       case ClientStatusFilter.active:
